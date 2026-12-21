@@ -88,7 +88,14 @@ jobs:
             {
               echo "STOREPASS=$KS_PASS"
               echo "ALIAS=$ALIAS"
+              echo ""
+              echo "Pasang 3 Secrets: Settings -> Secrets and variables -> Actions -> New repository secret"
+              echo "- APK_KEYSTORE_BASE64   = isi penuh file miapos-base64.txt"
+              echo "- APK_KEYSTORE_PASSWORD = nilai STOREPASS di atas"
+              echo "- APK_KEY_ALIAS         = $ALIAS"
+              echo "Wajib SEBELUM rilis (push tag) supaya APK rilis bisa dipasang di atas APK uji tanpa hapus data."
             } > keystore-rahasia.txt
+            base64 -w0 miapos.jks > miapos-base64.txt
             echo "KEYSTORE_BARU=1" >> "$GITHUB_ENV"
           fi
           "$SDK_BT/zipalign" -f 4 "$UNSIGNED" aligned.apk
@@ -104,6 +111,7 @@ jobs:
           name: keystore-simpan-ini
           path: |
             miapos.jks
+            miapos-base64.txt
             keystore-rahasia.txt
           retention-days: 30
 
