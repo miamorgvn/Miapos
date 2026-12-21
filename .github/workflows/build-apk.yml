@@ -1,24 +1,6 @@
-# ============================================================
-# MIAPOS — BUILD APK OTOMATIS (GitHub Actions)
-# ------------------------------------------------------------
-# Cara pakai:
-#   1. Push repo ini ke GitHub.
-#   2. Jalankan manual: tab Actions -> "Build APK" -> Run workflow
-#      (APK keluar sebagai artifact).
-#   3. Atau bikin rilis: push tag versi, contoh:
-#          git tag v2.29 && git push origin v2.29
-#      -> workflow otomatis build APK + pasang di tab Releases.
-#
-# Tanda tangan APK (biar update bisa dipasang DI ATAS APK lama
-# tanpa hapus data):
-#   - Isi 3 Secrets repo: APK_KEYSTORE_BASE64 (file .jks di-encode
-#     base64), APK_KEYSTORE_PASSWORD, APK_KEY_ALIAS.
-#   - Kalau Secrets kosong, build pertama membuat keystore baru dan
-#     menyimpannya sebagai artifact "keystore-simpan-ini" — UNDUH
-#     DAN SIMPAN, lalu masukkan ke Secrets sebelum rilis berikutnya.
-#     Signature yang ganti = APK baru gak bisa dipasang di atas yang
-#     lama (harus uninstall -> data aplikasi hilang).
-# ============================================================
+# Build APK otomatis (GitHub Actions):
+#   - Jalankan manual: tab Actions -> "Build APK" -> Run workflow.
+#   - Atau push tag versi (contoh: v2.30) -> APK otomatis masuk tab Releases.
 name: Build APK
 
 on:

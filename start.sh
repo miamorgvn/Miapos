@@ -1,11 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# ============================================
-#  MIAPOS — Launcher 1-Klik (Termux:Widget)
-# ============================================
-# Salin file ini ke ~/.shortcuts/ supaya bisa
-# dijalankan langsung dari layar utama HP
-# lewat aplikasi Termux:Widget.
-# ============================================
+# MIAPOS — Launcher 1-Klik (Termux:Widget)
 cd "$(dirname "$0")" || exit 1
 
 # Jaga CPU tetap nyala saat aplikasi dipakai (opsional)

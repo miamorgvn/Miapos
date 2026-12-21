@@ -1,17 +1,5 @@
-/* ============================================================
-   MIAPOS SERVICE WORKER — AUTO-UPDATE
-   ------------------------------------------------------------
-   Cara kerja:
-   1. Setiap aplikasi dibuka saat online → SW ambil versi TERBARU
-      dari jaringan dulu (network-first). Kalau gagal/putus
-      internet → baru pakai cache (tetap bisa dipakai offline).
-   2. Ada versi baru di server? SW langsung aktif (skipWaiting),
-      halaman di-reload otomatis oleh app → pengguna langsung
-      pakai versi baru TANPA ngapa-ngapain.
-   3. Ubah CACHE name di bawah tiap rilis (mis. miapos-v2.6)
-      supaya cache lama otomatis dibuang.
-   Tidak jalan di file:// (Termux) — aman, app tetap offline.
-   ============================================================ */
+/* MIAPOS service worker — auto-update network-first + cache offline. */
+
 
 const CACHE = 'miapos-v2.30-r1';
 
@@ -47,17 +35,7 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// ============================================================
-// v2.10 REVISI: PUSH NOTIFICATIONS DIHAPUS — fitur notif dicabut
-// (permintaan owner). Gak ada handler 'push' & 'notificationclick'
-// lagi; yang tersisa: auto-update, offline cache, sync, periodic sync.
-// ============================================================
-
-// ============================================================
-// v2.9: BACKGROUND SYNC (checklist PWABuilder #4 ✅)
-// Saat HP online lagi, SW kasih tahu app buat mengulang
-// kerjaan yang sempat tertahan (mis. kirim backup).
-// ============================================================
+// ----- BACKGROUND SYNC -----
 self.addEventListener('sync', (e) => {
   if (e.tag === 'miapos-sync' || e.tag === 'miapos-backup') {
     e.waitUntil(
@@ -68,11 +46,7 @@ self.addEventListener('sync', (e) => {
   }
 });
 
-// ============================================================
-// v2.9: PERIODIC SYNC (checklist PWABuilder #3 ✅)
-// Sinkron ringan berkala (mis. 12 jam sekali) untuk app yang
-// sudah di-install — segarkan cache biar app selalu siap.
-// ============================================================
+// ----- PERIODIC SYNC -----
 self.addEventListener('periodicsync', (e) => {
   if (e.tag === 'miapos-periodic') {
     e.waitUntil(
@@ -96,10 +70,10 @@ self.addEventListener('fetch', (e) => {
   let url;
   try { url = new URL(req.url); } catch (err) { return; }
   if (url.origin !== location.origin) return;
-  // v2.7: API (backup cloud dll) TIDAK di-cache — selalu jaringan langsung
+  // API (backup cloud dll) TIDAK di-cache
   if (url.pathname.indexOf('/api/') === 0) return;
 
-  // NETWORK-FIRST: versi baru selalu menang; offline pakai cache
+  // NETWORK-FIRST
   e.respondWith(
     fetch(req)
       .then((res) => {

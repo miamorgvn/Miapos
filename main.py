@@ -1,23 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-==============================================
-  MIAPOS SERVER — Python + C++ Engine (Termux)
-==============================================
-Jalankan file ini di Termux untuk menjadikan
-Miapos sebagai aplikasi lokal di HP kamu.
-
-Di dalamnya sudah tersisip:
-  • Python  -> server lokal + API + auto-backup data
-  • C++     -> native analytics engine (engine/miapos_engine)
-               untuk menghitung tren & prediksi penjualan
+"""MIAPOS SERVER — Python + C++ Engine (Termux).
 
 Cara pakai:
-  python main.py            -> server jalan + buka browser
-  python main.py --port 9000-> pakai port lain
-  python main.py --no-open  -> jangan buka browser otomatis
-  python main.py --lan      -> tampilkan alamat IP lokal
-  python main.py --help     -> bantuan
+  python main.py             -> server jalan + buka browser
+  python main.py --port 9000 -> pakai port lain
+  python main.py --no-open   -> tanpa browser otomatis
+  python main.py --lan       -> tampilkan alamat IP lokal
 """
 
 import argparse
@@ -32,7 +21,7 @@ import webbrowser
 from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-# ---------- Konfigurasi ----------
+# ----- Konfigurasi -----
 DEFAULT_PORT = 8080
 HTML_FILE = "index.html"  # fallback ke miapos.html kalau index tidak ada
 BACKUP_DIR = "backup"
@@ -51,7 +40,6 @@ class C:
     BOLD = "\033[1m"
     END = "\033[0m"
 
-
 def find_free_port(start):
     """Cari port yang masih kosong mulai dari `start`."""
     port = start
@@ -63,7 +51,6 @@ def find_free_port(start):
             except OSError:
                 port += 1
     raise RuntimeError("Tidak ada port kosong ditemukan.")
-
 
 def get_lan_ips():
     """Ambil alamat IP lokal (WiFi/hotspot) supaya bisa dibuka dari device lain."""
@@ -83,7 +70,6 @@ def get_lan_ips():
         pass
     return sorted(ips)
 
-
 def open_browser(url):
     """Buka URL: coba termux-open-url / termux-open dulu, lalu fallback webbrowser."""
     for cmd in (["termux-open-url", url], ["termux-open", url]):
@@ -98,10 +84,7 @@ def open_browser(url):
     except Exception:
         return None
 
-
-# ============================================================
-#  C++ NATIVE ENGINE — deteksi, kompilasi ulang, dan eksekusi
-# ============================================================
+# ===== C++ NATIVE ENGINE =====
 
 def try_compile_engine():
     """Coba compile ulang engine C++ kalau source ada tapi binary belum ada."""
@@ -123,15 +106,12 @@ def try_compile_engine():
             continue
     return False, "compiler C++ tidak ditemukan (jalankan: pkg install clang)"
 
-
 def _which(name):
     from shutil import which
     return which(name)
 
-
 def cpp_engine_available():
     return os.path.exists(ENGINE_BIN) and os.access(ENGINE_BIN, os.X_OK)
-
 
 def run_cpp_stats(lines):
     """Jalankan binary C++: input baris 'ts amount', output 'total|days|...|trend'."""
@@ -150,7 +130,6 @@ def run_cpp_stats(lines):
              "bestTs", "bestAmount", "forecast", "trend"]
     vals = [float(p) for p in parts[:8]] + [parts[8]]
     return dict(zip(names, vals))
-
 
 def python_stats_fallback(lines):
     """Versi murni Python — dipakai kalau binary C++ tidak tersedia."""
@@ -173,7 +152,6 @@ def python_stats_fallback(lines):
             "movAvg7": last7_avg, "bestTs": best_ts, "bestAmount": best_amt,
             "forecast": forecast, "trend": trend}
 
-
 def save_backup(data):
     """Simpan JSON data aplikasi ke folder backup/ dengan nama ber-stempel waktu."""
     os.makedirs(BACKUP_DIR, exist_ok=True)
@@ -181,12 +159,10 @@ def save_backup(data):
     path = os.path.join(BACKUP_DIR, f"miapos-backup-{stamp}.json")
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False)
-    # buang backup paling lama kalau sudah melebihi batas
     olds = sorted(glob.glob(os.path.join(BACKUP_DIR, "miapos-backup-*.json")))
     while len(olds) > MAX_BACKUPS:
         os.remove(olds.pop(0))
     return path
-
 
 def list_backups():
     os.makedirs(BACKUP_DIR, exist_ok=True)
@@ -200,8 +176,7 @@ def list_backups():
         })
     return out
 
-
-# ---------- v2.14: SINKRON OTOMATIS ANTAR HP (per akun) ----------
+# ----- SINKRON OTOMATIS ANTAR HP (per akun) -----
 def sync_file(acc):
     """acc (no. HP) -> path file sync/acc-<noHP>.json. None kalau tak valid."""
     digits = "".join(ch for ch in str(acc or "") if ch.isdigit())[:20]
@@ -210,12 +185,10 @@ def sync_file(acc):
     os.makedirs(SYNC_DIR, exist_ok=True)
     return os.path.join(SYNC_DIR, f"acc-{digits}.json")
 
-
 def sync_sha(path):
     """Token revisi sederhana dari mtime+size — untuk deteksi 'unchanged'."""
     st = os.stat(path)
     return f"{st.st_mtime_ns:x}-{st.st_size:x}"
-
 
 def load_sync(acc):
     path = sync_file(acc)
@@ -223,7 +196,6 @@ def load_sync(acc):
         return None, None
     with open(path, encoding="utf-8") as f:
         return json.load(f), sync_sha(path)
-
 
 def save_sync(acc, payload):
     path = sync_file(acc)
@@ -233,13 +205,12 @@ def save_sync(acc, payload):
         json.dump(payload, f, ensure_ascii=False)
     return sync_sha(path)
 
-
 class MiaposHandler(SimpleHTTPRequestHandler):
     """Handler HTTP: file statis + API lokal (backup & analytics)."""
 
     server_version = "MiaposServer/2.30"
 
-    # ---------- helper JSON ----------
+    # ----- helper JSON -----
     def _json(self, obj, code=200):
         body = json.dumps(obj).encode("utf-8")
         self.send_response(code)
@@ -266,7 +237,7 @@ class MiaposHandler(SimpleHTTPRequestHandler):
         want = str(((data or {}).get("acc") or {}).get("passHash") or "")
         return bool(want) and got == want
 
-    # ---------- v2.14: sinkron antar HP (GET = tarik) ----------
+    # ----- sinkron antar HP (GET = tarik) -----
     def _query(self):
         from urllib.parse import parse_qs
         try:
@@ -296,7 +267,7 @@ class MiaposHandler(SimpleHTTPRequestHandler):
         if not isinstance(body, dict) or not body.get("store") or not isinstance(body.get("acc"), dict):
             self._json({"ok": False, "error": "DATA_TIDAK_VALID"}, 400)
             return
-        # v2.15: file yang sudah ada wajib pass akun yang cocok
+        # file yang sudah ada wajib pass akun yang cocok
         existing, _ = load_sync(q.get("acc", ""))
         if existing is not None and not self._acc_pass_ok(existing):
             self._json({"ok": False, "error": "ACC_PASS_SALAH"}, 401)
@@ -319,7 +290,7 @@ class MiaposHandler(SimpleHTTPRequestHandler):
             os.remove(path)
         self._json({"ok": True, "deleted": True})
 
-    # ---------- GET ----------
+    # ----- GET -----
     def do_GET(self):
         path = self.path.split("?")[0]
         if path == "/api/ping":
@@ -344,7 +315,7 @@ class MiaposHandler(SimpleHTTPRequestHandler):
             return
         super().do_GET()
 
-    # ---------- PUT (v2.14: sinkron antar HP = kirim) ----------
+    # ----- PUT (sinkron antar HP = kirim) -----
     def do_PUT(self):
         path = self.path.split("?")[0]
         try:
@@ -357,7 +328,7 @@ class MiaposHandler(SimpleHTTPRequestHandler):
         except Exception as e:
             self._json({"ok": False, "error": str(e)}, 500)
 
-    # ---------- DELETE (v2.14: hapus data sinkron akun) ----------
+    # ----- DELETE (hapus data sinkron akun) -----
     def do_DELETE(self):
         path = self.path.split("?")[0]
         try:
@@ -368,7 +339,7 @@ class MiaposHandler(SimpleHTTPRequestHandler):
         except Exception as e:
             self._json({"ok": False, "error": str(e)}, 500)
 
-    # ---------- POST ----------
+    # ----- POST -----
     def do_POST(self):
         path = self.path.split("?")[0]
         try:
@@ -401,7 +372,7 @@ class MiaposHandler(SimpleHTTPRequestHandler):
         except Exception as e:
             self._json({"ok": False, "error": str(e)}, 500)
 
-    # ---------- file statis ----------
+    # ----- file statis -----
     def end_headers(self):
         if self.path.endswith(".html") or self.path == "/":
             self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
@@ -413,7 +384,6 @@ class MiaposHandler(SimpleHTTPRequestHandler):
         # Log ringkas & berwarna
         sys.stdout.write(f"{C.DIM}[miapos]{C.END} {fmt % args}\n")
 
-
 def main():
     parser = argparse.ArgumentParser(description="Miapos Server untuk Termux")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="Port server (default 8080)")
@@ -421,7 +391,7 @@ def main():
     parser.add_argument("--lan", action="store_true", help="Tampilkan alamat IP LAN juga")
     args = parser.parse_args()
 
-    # Pastikan file aplikasi ada di sebelah file ini (utamakan index.html)
+    # Pastikan file aplikasi ada di sebelah file ini
     global HTML_FILE
     base_dir = os.path.dirname(os.path.abspath(__file__))
     os.chdir(base_dir)
@@ -478,7 +448,6 @@ def main():
         print()
         print(f"  {C.YELLOW}Server dihentikan. Sampai jumpa! 👋{C.END}")
         server.server_close()
-
 
 if __name__ == "__main__":
     main()

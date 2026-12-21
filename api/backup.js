@@ -1,36 +1,6 @@
-/* ============================================================
-   MIAPOS v2.23 — API BACKUP CLOUD (Vercel Serverless + GitHub)
-   ------------------------------------------------------------
-   BACKUP OTOMATIS TANPA TERMUX.
-   Data dikirim app (HTTPS) → function ini commit file JSON ke
-   folder backups/ di repo GitHub pemilik app → tersimpan aman
-   di cloud, bisa dipulihkan kapan pun dari HP mana saja.
-
-   ENDPOINT (satu file, router by method & query):
-   - GET  /api/backup              → daftar backup  {ok,backups:[{file,size,time}]}
-   - GET  /api/backup?file=NAMA    → isi backup     {ok,file,data}
-   - POST /api/backup  (body=data) → simpan backup  {ok,file,total}
-
-   KEAMANAN (v2.23 — BEBAS PASSWORD BAGI YANG SUDAH LOGIN):
-   Lolos kalau SALAH SATU benar:
-   1. Header x-backup-key = BACKUP_KEY env (jalur lama — opsional).
-   2. Header x-miapos-acc (no. HP akun) + x-miapos-acc-pass (passHash
-      akun) yang cocok dengan passHash tersimpan di file akun cloud
-      (sync/acc-<noHP>.json) — BARU. Efeknya: cukup LOGIN akun —
-      backup otomatis, Backup Sekarang & Pulihkan TANPA isi password.
-   - Banding pakai timingSafeEqual (anti timing-attack).
-
-   ENV WAJIB (di-set di Vercel → Settings → Environment Variables):
-   - GITHUB_TOKEN : token GitHub (akses repo ini, Contents: Read&Write)
-   ENV OPSIONAL:
-   - BACKUP_KEY   : password backup lama — sekarang opsional (v2.23)
-   - GITHUB_BRANCH: default 'main' (kalau branch repo lu beda)
-   Otomatis dari Vercel (tidak perlu di-set):
-   - VERCEL_GIT_REPO_OWNER / VERCEL_GIT_REPO_SLUG
-
-   ROTASI: cukup 7 file terbaru (miapos-backup-YYYY-MM-DD.json),
-   satu file per hari (ditimpa kalau hari yang sama backup lagi).
-   ============================================================ */
+/* MIAPOS — API backup cloud (Vercel Serverless + GitHub).
+   Commit file JSON ke folder backups/ repo GitHub.
+   GET = daftar/isi backup, PUT = simpan, DELETE = hapus. */
 const crypto = require('crypto');
 
 const OWNER = process.env.VERCEL_GIT_REPO_OWNER || process.env.GITHUB_OWNER || '';
@@ -53,7 +23,7 @@ function keyOk(req) {
   return got.length === want.length && crypto.timingSafeEqual(got, want);
 }
 
-// v2.23: header pass akun (passHash) + no. HP akun — dikirim app saat login
+// header pass akun (passHash) + no. HP akun
 function accPassHeader(req) {
   return String(req.headers['x-miapos-acc-pass'] || '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 40);
 }
@@ -61,8 +31,6 @@ function accPhoneHeader(req) {
   const digits = String(req.headers['x-miapos-acc'] || '').replace(/[^0-9]/g, '').slice(0, 20);
   return (digits && digits.length >= 8) ? digits : null;
 }
-// passHash akun cocok dengan passHash tersimpan di file akun cloud?
-// sumber: sync/acc-<noHP>.json (file yang ditulis api/sync.js saat app push)
 async function accPassOk(req) {
   const got = accPassHeader(req);
   const phone = accPhoneHeader(req);
@@ -125,9 +93,7 @@ module.exports = async (req, res) => {
   try { url = new URL(req.url, 'http://x'); } catch (e) { return json(res, 400, { ok: false, error: 'BAD_URL' }); }
   const name = (url.searchParams.get('file') || '').replace(/[^a-zA-Z0-9._-]/g, '');
 
-  // --- proteksi env + auth (semua operasi data) ---
-  // v2.23: GITHUB_TOKEN wajib; BACKUP_KEY jadi OPSIONAL — selama app login
-  // akun, auth pakai passHash akun (tanpa password apa pun).
+  // ----- proteksi env + auth (semua operasi data) -----
   if (!TOKEN || !OWNER || !REPO) {
     return json(res, 500, { ok: false, error: 'SERVER_BELUM_DISET (env GITHUB_TOKEN)' });
   }
@@ -139,7 +105,7 @@ module.exports = async (req, res) => {
   const base = '/repos/' + OWNER + '/' + REPO + '/contents/' + DIR;
 
   try {
-    // ============ READ (restore) ============
+    // ===== READ (restore) =====
     if (req.method === 'GET' && name) {
       const g = await gh(base + '/' + name + '?ref=' + encodeURIComponent(BRANCH));
       if (!g.ok) return json(res, 404, { ok: false, error: 'BACKUP_TIDAK_ADA' });
@@ -149,7 +115,7 @@ module.exports = async (req, res) => {
       return json(res, 200, { ok: true, file: name, data: data });
     }
 
-    // ============ LIST ============
+    // ===== LIST =====
     if (req.method === 'GET') {
       const g = await gh(base + '?ref=' + encodeURIComponent(BRANCH));
       if (g.status === 404) return json(res, 200, { ok: true, backups: [] });
@@ -161,7 +127,7 @@ module.exports = async (req, res) => {
       return json(res, 200, { ok: true, backups: backups });
     }
 
-    // ============ WRITE (backup) ============
+    // ===== WRITE (backup) =====
     if (req.method === 'POST') {
       const body = await readRawBody(req);
       if (!body || typeof body !== 'object' || Array.isArray(body)) {

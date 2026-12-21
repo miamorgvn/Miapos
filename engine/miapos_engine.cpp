@@ -1,14 +1,7 @@
-// ============================================================
-//  MIAPOS NATIVE ANALYTICS ENGINE — C++17 (tanpa dependensi)
-// ============================================================
-//  Input  (stdin) : per baris "<unix_ts> <amount>" (omzet harian,
-//                   urut naik). Baris kosong diabaikan.
-//  Output (stdout): total|days|avg|growth_pct|movavg7|best_ts|best_amount|forecast|trend
-//
-//  Dipanggil oleh server Python (main.py) lewat subprocess.
-//  Kalau binary ini tidak ada, Python otomatis pakai mode
-//  fallback murni Python — aplikasi tetap jalan normal.
-// ============================================================
+// MIAPOS NATIVE ANALYTICS ENGINE — C++17
+// Input  (stdin) : "<unix_ts> <amount>" per baris (omzet harian, urut naik)
+// Output (stdout): total|days|avg|growth_pct|movavg7|best_ts|best_amount|forecast|trend
+
 
 #include <cstdio>
 #include <cstdlib>

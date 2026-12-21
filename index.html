@@ -34,22 +34,12 @@ input, textarea, select, [contenteditable] { -webkit-user-select: text; user-sel
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 .safe-top { padding-top: env(safe-area-inset-top, 0px); }
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
-/* Mode layar penuh runtime (saklar "Layar Penuh Sempurna"): header otomatis turun supaya
-   judul TIDAK tertutup punch-hole / lensa kamera (mis. Oppo A54, iPhone Dynamic Island) */
+/* Layar penuh: header turun, judul tidak tertutup punch-hole kamera */
 html.is-fs .safe-top { padding-top: calc(env(safe-area-inset-top, 0px) + 30px); }
-/* Header bar ala APK: grid dikontrol CSS biar responsif.
-   HP: kolom tengah dibatasi 1.6fr → subjudul panjang otomatis dipotong (...)
-   dan TIDAK PERNAH nabrak tombol kiri (back) / kanan (aksi).
-   Desktop (md+): kolom tengah auto → lega. */
+/* Header ala APK: grid responsif, subjudul tidak menabrak tombol samping */
 .app-header { grid-template-columns: minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr); }
 @media (min-width:768px) { .app-header { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); } }
-/* ====== v2.6 THEME ENGINE — v2.13: 4 tema: Emerald & Slate (default) / Royal & Orange /
-   Pink & Putih / Charcoal Dark ======
-   Seluruh kelas emerald-* diarahkan ke CSS var (lihat tailwind.config) → ganti tema = ganti var, instan.
-   v2.13: Royal & Orange diperbaiki — dulu warna utamanya BIRU (masukan owner:
-   "masa warnanya biru bukan orange") → sekarang skala ORANYE penuh, CTA oranye tua.
-   Tema baru Pink & Putih: aksen pink di atas latar putih.
-   Charcoal = dark mode penuh: netral (white/slate) dioverride di blok bawah. */
+/* ====== THEME ENGINE: kelas emerald-* mengikuti CSS var per tema ====== */
 :root, html.theme-emerald {
   --em-50:#ecfdf5; --em-100:#d1fae5; --em-200:#a7f3d0; --em-300:#6ee7b7; --em-400:#34d399;
   --em-500:#10b981; --em-600:#059669; --em-700:#047857; --em-800:#065f46; --em-900:#064e3b;
@@ -57,14 +47,13 @@ html.is-fs .safe-top { padding-top: calc(env(safe-area-inset-top, 0px) + 30px); 
   --md-alpha-40:rgba(16,185,129,0.4); --md-alpha-35:rgba(16,185,129,0.35); --md-alpha-30:rgba(16,185,129,0.3); --md-alpha-15:rgba(16,185,129,0.15);
 }
 html.theme-royal {
-  /* v2.13: biru → oranye (permintaan owner). Skala orange Tailwind penuh. */
   --em-50:#fff7ed; --em-100:#ffedd5; --em-200:#fed7aa; --em-300:#fdba74; --em-400:#fb923c;
   --em-500:#f97316; --em-600:#ea580c; --em-700:#c2410c; --em-800:#9a3412; --em-900:#7c2d12;
   --md-cta:#ea580c; --md-cta-h:#c2410c; --md-cta-fg:#ffffff;
   --md-alpha-40:rgba(249,115,22,0.4); --md-alpha-35:rgba(249,115,22,0.35); --md-alpha-30:rgba(249,115,22,0.3); --md-alpha-15:rgba(249,115,22,0.15);
 }
 html.theme-pink {
-  /* v2.13: tema baru Pink & Putih — aksen pink, latar tetap terang. */
+  /* tema Pink & Putih */
   --em-50:#fdf2f8; --em-100:#fce7f3; --em-200:#fbcfe8; --em-300:#f9a8d4; --em-400:#f472b6;
   --em-500:#ec4899; --em-600:#db2777; --em-700:#be185d; --em-800:#9d174d; --em-900:#831843;
   --md-cta:#ec4899; --md-cta-h:#db2777; --md-cta-fg:#ffffff;
@@ -168,7 +157,7 @@ button { cursor: pointer; }
 input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 input[type=number] { -moz-appearance: textfield; }
 .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-/* ===== MIAPOS V2 · FRESH UI — animasi tambahan (splash/entry animation asli TIDAK diubah) ===== */
+/* ===== ANIMASI UI ===== */
 @keyframes mp-pop-in { 0% { opacity:0; transform:scale(.92) translateY(8px); } 60% { opacity:1; transform:scale(1.02) translateY(0); } 100% { opacity:1; transform:scale(1); } }
 @keyframes mp-modal-in { from { opacity:0; transform:translateY(46px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
 @keyframes mp-grow-bar { from { transform:scaleY(0); } to { transform:scaleY(1); } }
@@ -202,7 +191,7 @@ input[type=number] { -moz-appearance: textfield; }
 .mp-stagger > *:nth-child(n+11) { animation-delay:.63s; }
 button:not(:disabled):active { transform: scale(.96); }
 @media (prefers-reduced-motion: reduce) { .animate-mp-pop,.animate-mp-modal,.animate-mp-nav-pop,.animate-mp-float,.animate-mp-ring,.animate-mp-rise,.animate-mp-fade-down,.animate-mp-fade-scale,.mp-bar,.mp-stagger>* { animation:none !important; } }
-/* ===== MIAPOS V2 · SPLASH SCREEN v2 (premium) ===== */
+/* ===== SPLASH SCREEN ===== */
 .mp-spl-aurora { position:absolute; border-radius:9999px; filter:blur(70px); opacity:.5; will-change:transform; pointer-events:none; }
 @keyframes mp-spl-drift1 { 0%{transform:translate(0,0) scale(1);} 50%{transform:translate(40px,-30px) scale(1.15);} 100%{transform:translate(0,0) scale(1);} }
 @keyframes mp-spl-drift2 { 0%{transform:translate(0,0) scale(1.1);} 50%{transform:translate(-50px,25px) scale(.9);} 100%{transform:translate(0,0) scale(1.1);} }
@@ -233,7 +222,7 @@ tailwind.config = {
     primary: { DEFAULT:'#0f172a', foreground:'#f8fafc' },
     muted: { DEFAULT:'#f1f5f9', foreground:'#64748b' },
     border:'#e2e8f0', input:'#e2e8f0',
-    // v2.6: palet emerald diarahkan ke CSS var → ganti tema (royal/charcoal) cukup ganti var, semua kelas emerald-* ikut
+    // palet emerald diarahkan ke CSS var → ganti tema
     emerald: { 50:'var(--em-50)', 100:'var(--em-100)', 200:'var(--em-200)', 300:'var(--em-300)', 400:'var(--em-400)',
                500:'var(--em-500)', 600:'var(--em-600)', 700:'var(--em-700)', 800:'var(--em-800)', 900:'var(--em-900)' },
     ring:'var(--em-500)',
@@ -246,18 +235,12 @@ tailwind.config = {
 // ===== TYPES & CONSTANTS =====
 const ROLES = { OWNER:'Owner', MANAGER:'Manager', CASHIER:'Kasir', KITCHEN:'Dapur', WAITER:'Pelayan' };
 const ROLE_COLORS = { OWNER:'bg-amber-100 text-amber-700', MANAGER:'bg-violet-100 text-violet-700', CASHIER:'bg-emerald-100 text-emerald-700', KITCHEN:'bg-emerald-100 text-emerald-800', WAITER:'bg-slate-100 text-slate-700' };
-// v2.10 revisi: kategori "Dessert" diganti "Sambal" (permintaan owner) —
-// key internal tetap DESSERT biar data lama otomatis ikut ganti label, tanpa migrasi.
 const CATEGORY_LABELS = { FOOD:'Makanan', BEVERAGE:'Minuman', DESSERT:'Sambal', SNACK:'Camilan' };
 const CATEGORY_ICONS = { FOOD:'utensils-crossed', BEVERAGE:'coffee', DESSERT:'flame', SNACK:'cookie' };
 const CATEGORY_EMOJI = { FOOD:'🍜', BEVERAGE:'☕', DESSERT:'🌶️', SNACK:'🍪' };
 const CATEGORY_COLORS = { FOOD:'from-amber-100 to-orange-50 text-amber-600', BEVERAGE:'from-emerald-100 to-cyan-50 text-emerald-600', DESSERT:'from-red-100 to-orange-50 text-red-600', SNACK:'from-emerald-100 to-green-50 text-emerald-600' };
 
-// ===== v2.10: KATEGORI CUSTOM — input menu manual bisa atur/hapus kategori sendiri =====
-// Kategori bawaan Makanan = jangkar (gak bisa dihapus, jadi tempat pindah menu).
-// Kategori lain — bawaan maupun buatan owner — semua BISA dihapus (kalau salah
-// input): menu di dalamnya otomatis pindah ke Makanan. Kategori bawaan yang
-// dihapus dicatat di settings.deletedBaseCats biar gak muncul lagi.
+// ===== KATEGORI CUSTOM =====
 function getCustomCats(settings) { return (settings && settings.customCategories) || []; }
 function allCatList(settings) {
   var hidden = (settings && settings.deletedBaseCats) || [];
@@ -271,10 +254,7 @@ function catMeta(settings, key) {
   return { key:key, label:CATEGORY_LABELS[key] || key || '-', emoji:CATEGORY_EMOJI[key] || '🍽️', base:!!CATEGORY_LABELS[key] };
 }
 
-// ===== v2.10 revisi 2: parser harga INDONESIA (dipake QR satuan & QR massal) =====
-// "15000" / "15.000" / "15,000" / "Rp 15.000" / "25rb" / "25k" → angka bener.
-// Titik/koma = pemisah ribuan (khas harga IDR), bukan desimal — biar "15,000"
-// gak salah kebaca jadi Rp15.
+// ===== parser harga INDONESIA (dipake QR satuan & QR massal) =====
 function parsePriceIDR(v) {
   if (typeof v === 'number') return (Number.isFinite(v) && v > 0) ? Math.round(v) : 0;
   var s = String(v == null ? '' : v).toLowerCase().trim();
@@ -292,22 +272,17 @@ function parsePriceIDR(v) {
   return (Number.isFinite(n) && n > 0) ? Math.round(n * mult) : 0;
 }
 
-// ===== v2.10: QR MENU FORMAT "MIAPOS|Nama|Harga|Kategori" =====
-// Owner bisa bikin QR massal dari Excel/Google Sheets (panduan lengkap ada di
-// PANDUAN-SCAN.txt). Sekali scan → menu langsung masuk lengkap + otomatis
-// kesortir di kategorinya, gak perlu ketik nama/harga satu-satu lagi.
+// ===== QR MENU FORMAT "MIAPOS|Nama|Harga|Kategori" =====
 function parseMenuQR(code) {
   var s = String(code || '').trim();
   if (s.slice(0, 7).toUpperCase() !== 'MIAPOS|') return null;
   var parts = s.split('|');
   var nm = (parts[1] || '').trim();
   if (!nm) return null;
-  // harga: terima "15000", "15.000", "15,000", "Rp15.000" — titik/koma = pemisah ribuan
   var pr = parsePriceIDR(parts[2]);
   var ct = (parts[3] || '').trim();
   return { name: nm, price: pr, category: ct };
 }
-// cocokkan nama kategori dari QR ke key kategori yang ada (ga peduli huruf besar/kecil)
 function matchCatKey(settings, label) {
   if (!label) return null;
   var want = String(label).trim().toLowerCase();
@@ -318,20 +293,7 @@ function matchCatKey(settings, label) {
   return null;
 }
 
-// ===== v2.10 revisi 2: QR MASSAL — 1 QR bisa berisi BANYAK menu sekaligus =====
-// Owner resto punya 90+ menu → gak mungkin scan satu-satu. Bikin SATU QR yang
-// isinya daftar semua menu, scan sekali → semua kebaca, kepreview rapih, tinggal
-// tekan "Import Semua". Datanya kepanjangan buat 1 QR (±2.900 huruf)? Pecah
-// jadi 2-3 QR — scan-nya berurutan, app nge-GABUNGIN otomatis sebelum import.
-// Format yang diterima (pilih yang paling gampang dibikin):
-//   1. Multi-baris MIAPOS (rekomendasi):
-//        MIAPOS|Ayam Bakar Madu|27000|Makanan
-//        MIAPOS|Es Teh Manis|8000|Minuman
-//   2. Tabel/CSV — pemisah koma, titik-koma, |, atau tab:
-//        Nama,Harga,Kategori
-//        Ayam Bakar Madu,27000,Makanan
-//   3. JSON:
-//        [{"nama":"Ayam Bakar Madu","harga":27000,"kategori":"Makanan"}]
+// ===== QR MASSAL — 1 QR bisa berisi BANYAK menu sekaligus =====
 function parseMenuListText(text) {
   var s = String(text || '').trim();
   if (!s) return null;
@@ -343,8 +305,6 @@ function parseMenuListText(text) {
     if (pr <= 0) { skipped++; return; } // harga gak valid → dilewatin tapi dihitung
     items.push({ name: nm, price: pr, category: String(it && it.category || '').trim() });
   }
-  // baris tabel: kolom terakhir yang isinya angka masuk akal = harga,
-  // kolom pertama selain harga = nama, sisanya (kalau ada) = kategori
   function rowFromFields(fields) {
     var pi = -1, j;
     for (var i = fields.length - 1; i >= 0; i--) { if (parsePriceIDR(fields[i]) > 0) { pi = i; break; } }
@@ -361,8 +321,6 @@ function parseMenuListText(text) {
     return { name: others[0], price: parsePriceIDR(fields[pi]), category: cat };
   }
   if (s[0] === '[' || s[0] === '{') {
-    // proses isi array menu — elemennya bisa string, item langsung, atau
-    // objek pembungkus lagi ({"menu":[...]} di dalam array) → ngulik ke dalam
     function handleArr(arr) {
       arr.forEach(function(o) {
         if (typeof o === 'string') { var sub = parseMenuListText(o); if (sub) { items = items.concat(sub.items); skipped += sub.skipped; } return; }
@@ -403,7 +361,6 @@ function parseMenuListText(text) {
       if (pq) pushItem(pq); else skipped++;
       return;
     }
-    // pilih pemisah yang ngasih kolom paling masuk akal: tab → | → ; → koma
     var seps = ['\t', '|', ';', ','], done = false;
     for (var si = 0; si < seps.length && !done; si++) {
       var parts = t.split(seps[si]);
@@ -419,7 +376,7 @@ function parseMenuListText(text) {
   });
   return { items: items, skipped: skipped, incomplete: incomplete };
 }
-// tebak emoji buat kategori baru dari namanya — biar lucu & langsung nyambung
+// tebak emoji buat kategori baru dari namanya
 function guessCatEmoji(label) {
   var l = String(label || '').toLowerCase();
   if (/(sambal|cabe|cabai|pedas|sambel)/.test(l)) return '🌶️';
@@ -436,19 +393,13 @@ function guessCatEmoji(label) {
   if (/(paket|combo|bundling|hemat|promo|porsi keluarga)/.test(l)) return '🍱';
   return '🍽️';
 }
-// diekspos buat pengetesan otomatis (Playwright) — gak ngaruh ke app
+// diekspos buat pengetesan otomatis (Playwright)
 if (typeof window !== 'undefined') { window.__miaParseBulk = parseMenuListText; window.__miaParsePrice = parsePriceIDR; }
 
-// ===== v2.10: TOTAL PESANAN ANTI-NaN =====
-// Kalau data total/subtotal/discount rusak (string '100.000', undefined, dll),
-// tampilan tetap keluar angka yang bener — bukan RpNaN.
+// ===== TOTAL PESANAN ANTI-NaN =====
 function orderItemsSum(o) { return (o && o.items ? o.items : []).reduce(function(s,it){ return s + (Number(it.quantity)||0)*(Number(it.price)||0); }, 0); }
-// ===== v2.19: BIAYA TAMBAHAN =====
-// Biaya di luar menu (contoh: ongkos kirim, packing, service) yang ikut
-// ke total tagihan & tercetak di struk kasir — permintaan owner (pict 1-2).
+// ===== BIAYA TAMBAHAN =====
 function extraChargesOf(o) { return (o && o.extraCharges) ? o.extraCharges : []; }
-// v2.24: biaya tambahan kini jadi ITEM — ada qty, catatan & tombol hapus (kaya menu).
-// amount = harga SATUAN; baris = amount × qty. Data lama tanpa qty dianggap qty 1.
 function extraQtyOf(c) { return Math.max(1, Math.round(Number(c && c.quantity) || 1)); }
 function extraChargesSum(o) { return extraChargesOf(o).reduce(function(s,c){ return s + extraQtyOf(c) * (Number(c && c.amount) || 0); }, 0); }
 function orderSubtotalOf(o) {
@@ -464,10 +415,7 @@ function orderTotalOf(o) {
   return Math.max(0, Math.round(t));
 }
 
-// ===== v2.10: ITEM "TAMBAHAN" =====
-// Item pesanan yang dimasukin BELAKANGAN (lewat Tambah Menu di detail pesanan),
-// setelah pesanan dibuat / setelah nota dapur terakhir dicetak.
-// Labelnya CUMA tampil di aplikasi — nota cetakan tetap bersih tanpa label.
+// ===== ITEM "TAMBAHAN" =====
 function itemAddedAt(order, it) {
   if (!order || !it) return false;
   var base = order.kitchenPrintedAt ? new Date(order.kitchenPrintedAt).getTime() : (new Date(order.createdAt || 0).getTime() + 1500);
@@ -475,22 +423,12 @@ function itemAddedAt(order, it) {
   return t > base;
 }
 
-// ===== v2.21: PELACAK TAMBAHAN PER BARIS MENU =====
-// Menu yang SAMA ditambahin belakangan gak bikin baris baru — qty-nya gabung
-// ke baris yang udah ada (v2.19). Akibatnya tanggal buat itemAddedAt gak
-// berubah, jadi tambahannya gak ke-detect. Sekarang tiap penambahan dicatat:
-//   addedQty        = total porsi yang ditambahin belakangan (gabung baris
-//                     sama ATAU pencet tombol + di detail pesanan)
-//   printedAddedQty = seberapa banyak dari tambahan itu yang SUDAH tercetak
-//                     ke nota dapur — biar "Cetak Tambahan" gak ngulang
-//                     cetak tambahan lama.
-// Badge "Tambahan +N" nggak hilang setelah dicetak — jadi catatan di aplikasi
-// bahwa baris itu pernah ditambahin (permintaan owner).
+// ===== PELACAK TAMBAHAN PER BARIS MENU =====
 function itemAddedQty(it) { return Math.max(0, Number(it && it.addedQty) || 0); }
 function itemPendingAddedQty(it) { return Math.max(0, itemAddedQty(it) - (Number(it && it.printedAddedQty) || 0)); }
 function itemHasTambahan(order, it) { return itemAddedQty(it) > 0 || itemAddedAt(order, it); }
 
-// ===== v2.6 THEME ENGINE — v2.13: 4 tema aplikasi (royal kini benar-benar oranye) =====
+// ===== THEME ENGINE =====
 const MD_THEMES = {
   emerald:  { key:'emerald',  name:'Emerald & Slate', desc:'Fokus & kesuksesan transaksi',   main:'#10B981', cta:'#059669', bg:'#F8FAFC', surface:'#FFFFFF', text:'#0F172A', bar:'#f8fafc' },
   royal:    { key:'royal',    name:'Royal & Orange',  desc:'Hangat, ramah & penuh semangat', main:'#F97316', cta:'#EA580C', bg:'#F8FAFC', surface:'#FFFFFF', text:'#0F172A', bar:'#f8fafc' },
@@ -498,7 +436,6 @@ const MD_THEMES = {
   charcoal: { key:'charcoal', name:'Charcoal Dark',   desc:'Minimalis & ideal',              main:'#D1FF1A', cta:'#D1FF1A', bg:'#121212', surface:'#1B1B1B', text:'#F4F4F4', bar:'#121212', dark:true },
 };
 const MD_THEME_KEYS = ['emerald','royal','pink','charcoal'];
-// Warna utama utk chart/SVG yang butuh hex langsung (ikut tema aktif di <html>)
 function themeMainHex() {
   try {
     var el = document.documentElement;
@@ -509,11 +446,7 @@ function themeMainHex() {
   return MD_THEMES.emerald.main;
 }
 
-// ===== v2.13: DUA BAHASA — Indonesia (bawaan) / English (Pengaturan → Aplikasi → Bahasa) =====
-// APP_LANG di-set ulang tiap render oleh App (dari settings.lang). t(kalimat) balik
-// terjemahan English kalau bahasa aktif 'en' DAN kalimatnya terdaftar di kamus;
-// selain itu balik apa adanya (Indonesia). Kunci kamus = kalimat Indonesia persis.
-// KAMUS HANYA MENCAKUP FITUR UTAMA — layar dalam (panduan/engine) tetap Indonesia.
+// ===== DUA BAHASA =====
 var APP_LANG = 'id';
 var I18N_EN = {
     ' (Antrian: ':' (Queue: ', ' \u00b7 Kasir: ':' \u00b7 Cashier: ',
@@ -612,25 +545,21 @@ var I18N_EN = {
     'Struk Kasir':'Cashier Receipt', 'Subtotal':'Subtotal',
     'Sudah Bayar':'Paid', 'Tambah':'Add', 'Kurangi':'Decrease',
     'Tambah Menu':'Add Menu', 'Tambah Pesanan':'New Order',
-    // v2.19: biaya tambahan + tombol back navigasi HP (bahasa baku)
     'Biaya Tambahan':'Additional Charge', 'Tambah Biaya Tambahan':'Add Additional Charge',
     'Nama Biaya':'Charge Name', 'Jumlah Biaya':'Charge Amount',
     'Biaya tambahan ditambahkan':'Additional charge added', 'Biaya tambahan dihapus':'Additional charge removed',
     'Isi nama biaya terlebih dahulu':'Please fill in the charge name first', 'Jumlah biaya harus lebih dari nol':'Charge amount must be greater than zero',
     'Hapus biaya ini':'Remove this charge', 'Jumlah: ':'Amount: ',
     'Nota Dapur-Tambahan':'Kitchen Add-on Receipt',
-    // v2.24: biaya tambahan jadi item (qty + catatan + hapus) + batalkan pesanan lunas
+    // biaya tambahan jadi item
     'Catatan (opsional)':'Note (optional)',
     'Batalkan Pesanan':'Cancel Order', 'Batalkan Pesanan #':'Cancel Order #',
     'Pesanan yang sudah dibatalkan tidak dihitung dalam omzet dan laporan. Bahan baku yang sudah terpotong otomatis dikembalikan. Pesanan batal masih bisa dibuka lagi lewat tombol Ubah Pesanan. Tetap batalkan pesanan ini?':'Cancelled orders are excluded from revenue and reports. Deducted ingredient stock is returned automatically. A cancelled order can still be reopened via the Edit Order button. Cancel this order anyway?',
     'Ya, Batalkan Pesanan':'Yes, Cancel Order', 'Kembali':'Go Back',
     'Dibatalkan':'Cancelled', ' dibatalkan':' cancelled',
-    // v2.25: pesanan batal bisa dibuka lagi ke keranjang (Ubah Pesanan)
+    // pesanan batal bisa dibuka lagi ke keranjang
     'Ubah Pesanan':'Edit Order',
     ' dibuka lagi di keranjang. Ubah detailnya lalu bayar lagi.':' reopened in the cart. Edit the details, then pay again.',
-    // v2.27: tombol Ubah Metode Pembayaran khusus pesanan lunas — panah ke atas
-    // dilepas karena isinya tinggal satu (permintaan owner); pesanan batal tak
-    // dihitung "Belum Bayar"
     'Ubah Metode Pembayaran':'Change Payment Method',
     'Perbaiki metode bayar pesanan yang sudah lunas — contoh: tadinya tercatat QRIS, ternyata tunai.':'Fix the payment method of a paid order — e.g. it was recorded as QRIS but was actually cash.',
     'Metode pembayaran diubah':'Payment method updated',
@@ -639,7 +568,7 @@ var I18N_EN = {
     'Pembatalan Pesanan':'Order Cancellation',
     'Biaya di luar menu yang ikut ke total tagihan (contoh: ongkos kirim, packing).':'Charges outside the menu that are added to the bill total (e.g. delivery fee, packing).',
     'contoh: Ongkos Kirim, Packing':'e.g. Delivery Fee, Packing',
-    // v2.21: keranjang — tombol + menu & biaya tambahan, catatan nota, badge tambahan
+    // keranjang
     'Ketuk menu untuk menambah ke pesanan':'Tap a menu to add it to the order',
     'Tambah Menu Lagi':'Add More Menu',
     'Catatan Nota':'Receipt Note', 'Ubah Catatan Nota':'Edit Receipt Note',
@@ -740,7 +669,7 @@ var I18N_EN = {
     'Outlet & Staf':'Outlets & Staff',
     'Multi-cabang & karyawan':'Multi-branch & employees',
     'Printer, info restoran, mesin & data':'Printers, restaurant info, engine & data',
-// ===== v2.14: TERJEMAHAN STRING BARU (sinkron otomatis + laporan pembayaran) =====
+// ===== TERJEMAHAN: SINKRON & LAPORAN =====
     'Laporan Pembayaran':'Payment Report',
     'Ringkasan pembayaran hari ini — per metode & per transaksi':'Payment summary for today — per method & per transaction',
     'Daftar Pembayaran':'Payment List',
@@ -769,7 +698,7 @@ var I18N_EN = {
     'Password backup salah — sinkron tidak jalan. Cek Pengaturan → Backup Cloud & Mesin Lokal.':'Wrong backup password — sync is off. Check Settings → Cloud Backup & Local Engine.',
     'Server belum punya fitur sinkron — update dulu deployment Vercel/Termux-nya.':'Server does not support sync yet — update your Vercel/Termux deployment first.',
     'Buka lewat Vercel/Termux agar sinkron otomatis berjalan. Untuk sekarang, QR akun tetap bisa dipakai.':'Open via Vercel/Termux so auto-sync works. For now, the account QR still works.',
-// ===== v2.15: TERJEMAHAN STRING BARU (sinkron pakai kata sandi akun + status jelas) =====
+// ===== TERJEMAHAN: SINKRON AKUN =====
     'Masuk akun dengan kata sandi (atau isi password Backup Cloud) agar data dapat tersinkron antar HP.':'Sign in with the account password (or enter the backup password) so data can sync across phones.',
     'Kata sandi akun / password backup salah — keluar lalu login ulang dengan kata sandi yang benar.':'Wrong account password / backup password — log out and sign in again with the right password.',
     'kunci: kata sandi akun':'key: account password',
@@ -784,7 +713,7 @@ var I18N_EN = {
     'Data akun berhasil diambil dari cloud — semua data usaha ikut masuk.':'Account data fetched from the cloud — all business data comes along.',
     'Ada pembaruan data dari perangkat lain.':'New data arrived from another device.',
 'contoh: st4 / Meja 5 / Gojek':'e.g. st4 / Table 5 / Gojek',
-// ===== v2.16: POPUP HASIL CETAK + LABEL LAPORAN =====
+// ===== POPUP HASIL CETAK + LABEL LAPORAN =====
     'Nota Berhasil Dicetak':'Receipt Printed Successfully',
     'Nota Gagal Dicetak':'Receipt Failed to Print',
     ' berhasil dikirim ke printer':' was sent to the printer',
@@ -809,15 +738,7 @@ const formatTime = (iso) => new Date(iso).toLocaleTimeString('id-ID', { hour:'2-
 const formatDate = (iso) => new Date(iso).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' });
 const formatDateTime = (iso) => new Date(iso).toLocaleString('id-ID', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
 
-// ===== v2.29 FIX KUNCI TANGGAL LOKAL — akar bug "reset sendiri" =====
-// Dulu rollover, daftar pesanan "Hari ini", Riwayat & Laporan mengambil
-// tanggalnya dari bentuk ISO UTC (10 huruf pertama). Di Indonesia (UTC+7)
-// pergantian hari kehitung jam 07:00 pagi: pesanan dibuat 00:00-06:59 WIB
-// dianggap KEMARIN -> begitu jam 07:00 (atau cek tiap 30 detik) langsung
-// kearsip, dan di Riwayat (tanggal kalender HP) nyasar ke tanggal kemarin —
-// kasir lihatnya pesanan hilang padahal belum ganti hari. Kunci tanggal
-// sekarang pakai waktu LOKAL HP: rollover benar-benar tengah malam lokal &
-// tanggal konsisten di daftar, Riwayat, dan semua Laporan.
+// ===== KUNCI TANGGAL LOKAL =====
 function dayKeyOf(v) {
   var d = (v instanceof Date) ? v : new Date(v || Date.now());
   if (isNaN(d.getTime())) return '';
@@ -838,11 +759,6 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8
 const cn = (...args) => args.filter(Boolean).join(' ');
 
 // ===== ICON COMPONENT =====
-// FIX KRITIS: dulu pakai <i data-lucide> + lucide.createIcons() yang MENGGANTI
-// elemen <i> dengan <svg> di balik punggung React. Saat React mau update/unmount,
-// node <i> sudah hilang -> "removeChild on Node: not a child" -> SELURUH APP
-// CRASH & blank (root unmount). Sekarang React hanya merender <span> kosong,
-// SVG lucide dibuat manual via lucide.createElement() -> tidak ada konflik DOM.
 function Icon({ name, className = 'w-4 h-4' }) {
   var ref = React.useRef(null);
   React.useEffect(function() {
@@ -903,12 +819,10 @@ function generateSeed() {
       createdAt: now,
     });
   }));
-  // RILIS BERSIH: tanpa pesanan demo — omzet, laporan, QRIS mulai dari 0.
-  // Menu & data struktural (outlet, kasir, meja) tetap tersedia.
   const orders = [];
   return {
     outlets, employees, tables, products, materials, orders, movements: [],
-    tombstones: {}, // v2.14: catatan hapus — biar penghapusan ikut tersinkron antar HP
+    tombstones: {},
     settings: { taxRate: 0, outletId:'outlet-1', cashierId:'emp-1', online:true, fiturHPP:false, theme:'emerald', lang:'id', qrisImage:'' },
   };
 }
@@ -917,19 +831,10 @@ function generateSeed() {
 const STORAGE_KEY = 'miapos-store-v4';
 const LEGACY_STORAGE_KEY = 'miapos-store-v3';
 
-// ===== v2.29 PEMBARUAN OTOMATIS + SERVER SINKRON (APK) =====
-// - MIAPOS_VERSION  : versi app saat ini (dipakai pembanding rilis GitHub).
-// - MIA_RELEASE_REPO: repo GitHub tempat rilis APK (tag + asset .apk). Kalau
-//   app dibuka lewat <user>.github.io/<repo>, repo ke-detect otomatis.
-// - MIA_SERVER_URL  : alamat server sinkron (main.py / Vercel). Kosong = pakai
-//   path relatif /api/... (hosting web biasa). Di APK Android otomatis diisi
-//   ke server Vercel (v2.30) karena origin https://localhost gak punya
-//   server /api sendiri.
+// ===== PEMBARUAN OTOMATIS + SERVER SINKRON (APK) =====
 var MIAPOS_VERSION = '2.30';
 var MIA_RELEASE_REPO = 'miamorgvn/Miapos';
 var MIA_SERVER_URL = '';
-// v2.30: deteksi APK (Capacitor) -> arahkan sync/backup ke server Vercel.
-// Hosting web biasa (Vercel/Termux main.py) tetap pakai path relatif.
 (function () {
   try {
     var proto = String(location.protocol || '');
@@ -980,9 +885,6 @@ function miaCheckUpdate() {
       };
     });
 }
-// v2.29: bungkus global fetch — semua panggilan '/api/...' otomatis diarahkan
-// ke MIA_SERVER_URL kalau diisi (butuh di APK). Kalau kosong: perilaku sama
-// persis kaya dulu, nol perubahan.
 (function () {
   var _fetch = window.fetch;
   window.fetch = function (input, init) {
@@ -995,12 +897,7 @@ function miaCheckUpdate() {
   };
 })();
 
-// ===== v2.13 AKUN & SINKRON ANTAR PERANGKAT =====
-// Satu akun (nomor HP + kata sandi) dapat dipakai di beberapa HP. Data usaha
-// (menu, pesanan, omzet, stok, laporan) disimpan per akun; perangkat lain yang
-// masuk dengan akun yang sama memuat data itu lewat QR akun / kode data.
-// v2.14: kini OTOMATIS — akun yang sama di HP lain langsung mengunduh datanya
-// dari cloud (tanpa scan QR), dan perubahan tiap HP saling mengikuti.
+// ===== AKUN & SINKRON ANTAR PERANGKAT =====
 const ACC_DATA_KEYS = ['outlets','employees','tables','products','materials','orders','movements','archivedOrders','lastArchiveDate','tombstones'];
 const ACC_REG_KEY = 'miapos-acc-reg';
 function accKey(phone) { return 'miapos-acc-' + String(phone || 'guest').replace(/[^0-9A-Za-z_-]/g, ''); }
@@ -1022,14 +919,11 @@ function accRegistry() { try { return JSON.parse(localStorage.getItem(ACC_REG_KE
 function accRegistrySave(acc) { try { if (!acc || !acc.phone) return; var r = accRegistry(); r[String(acc.phone)] = acc; localStorage.setItem(ACC_REG_KEY, JSON.stringify(r)); } catch (e) {} }
 function b64encodeUtf8(s) { try { return btoa(unescape(encodeURIComponent(s))); } catch (e) { return ''; } }
 function b64decodeUtf8(s) { try { return decodeURIComponent(escape(atob(s))); } catch (e) { return ''; } }
-// Kode akun: 'MIAPOS-ACC1:' + base64(JSON). QR membawa profil akun; bila muat,
-// QR ikut membawa seluruh data usaha sehingga sekali scan = pindah perangkat.
 function buildAccountCode(acc, state, withData) {
   var payload = { v: 1, t: 'MIAPOS-ACC', acc: { phone: acc.phone, name: acc.name, business: acc.business, address: acc.address, role: acc.role || 'Pemilik', passHash: acc.passHash, createdAt: acc.createdAt } };
   if (withData) payload.store = accPayload(state);
   return 'MIAPOS-ACC1:' + b64encodeUtf8(JSON.stringify(payload));
 }
-// v2.13: pintu debug/tes — build & parse kode akun dari console
 try { window.MIAPOS_ACC_TOOLS = { buildAccountCode: buildAccountCode, parseAccountCode: parseAccountCode }; } catch (e) {}
 function parseAccountCode(text) {
   var s = String(text || '').trim();
@@ -1043,10 +937,6 @@ function parseAccountCode(text) {
   try { var o2 = JSON.parse(s); if (o2 && o2.t === 'MIAPOS-ACC' && o2.acc && o2.acc.phone) return o2; } catch (e) {}
   return null;
 }
-// Ganti akun: snapshot data sekarang disimpan, data akun tujuan dimuat, app
-// dimuat ulang agar seluruh layar (termasuk info resto) konsisten.
-// incoming: null = muat snapshot akun / adopsi; 'ADOPT' = data perangkat ini
-// menjadi milik akun; 'CLEAN' = mulai kosong; {store,resto} = data dari QR/kode.
 function switchToAccount(acc, incoming) {
   try {
     window.__MIAPOS_ACC_SWITCH = true; // cegah persist effect menimpa swap
@@ -1058,8 +948,6 @@ function switchToAccount(acc, incoming) {
     if (incoming && incoming.store) {
       try { localStorage.setItem(curKey, JSON.stringify(accPayload(cur))); } catch (e) {}
       st = Object.assign(generateSeed(), incoming.store || {});
-      // v2.14: data dari cloud boleh membawa pengaturan akun (tema, pajak, QRIS,
-      // bahasa) — pilihan per-HP (outlet, kasir aktif, mode online) tetap lokal.
       st.settings = (incoming.settings) ? incoming.settings : cur.settings;
       st.account = acc;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(applyRollover(st)));
@@ -1114,22 +1002,7 @@ function logoutToGuest() {
   try { location.reload(); } catch (e) {}
 }
 
-// ===== v2.14 SINKRON OTOMATIS ANTAR HP (CLOUD SYNC) =====
-// Satu akun = satu data. HP lain yang MASUK dengan akun yang sama otomatis
-// mengunduh seluruh data akun (menu, pesanan, omzet, stok, laporan,
-// pengaturan, info usaha) — TANPA scan QR. Selama dipakai bareng, perubahan
-// tiap HP saling mengikuti: kirim (push) saat data berubah, tarik (pull)
-// rutin tiap ±45 detik saat layar aktif + tiap app dibuka lagi.
-// Server: /api/sync (Vercel v2.14 atau python main.py v2.14). Kuncinya sama
-// dengan Backup Cloud (x-backup-key) — tanpa setup tambahan.
-// Aturan merge ANTI-HILANG:
-//   • Pesanan & arsip selalu DIGABUNG per-ID (yang lebih baru menang) —
-//     penjualan yang dibuat saat HP lain mati internet tetap masuk semua.
-//   • Menu/staf/outlet/bahan: digabung per-ID juga; ubah-ubah ikut yang
-//     terbaru (updatedAt); yang DIHAPUS dicatat di tombstones biar tidak
-//     bangkit lagi dari data HP lain.
-//   • Pengaturan & info usaha mengikuti kirim terakhir, KECUALI pilihan
-//     outlet, kasir aktif & mode online — itu tetap milik masing-masing HP.
+// ===== SINKRON OTOMATIS ANTAR HP (CLOUD SYNC) =====
 var SYNC_LS = 'miapos-sync-meta';
 var SYNC_PUSH_DEBOUNCE = 4000;   // jeda ketat setelah data berubah
 var SYNC_MIN_GAP = 20000;        // jeda minimal antar kirim (hemat kuota)
@@ -1146,7 +1019,7 @@ function syncDeviceId() {
   return m.did;
 }
 function syncStrHash(s) { var h = 0; for (var i = 0; i < s.length; i++) { h = ((h << 5) - h + s.charCodeAt(i)) | 0; } return String(h); }
-// Catat penghapusan item (tombstone) — dipakai aksi delete* di store
+// Catat penghapusan item (tombstone)
 function withTombstone(s, listName, id) {
   var tb = Object.assign({}, s.tombstones || {});
   var m = Object.assign({}, tb[listName] || {});
@@ -1154,7 +1027,7 @@ function withTombstone(s, listName, id) {
   tb[listName] = m;
   return tb;
 }
-// Gabungkan beberapa daftar ber-ID: semua item masuk, duplikat ambil terbaru
+// Gabungkan beberapa daftar ber-ID
 function unionById(lists, tsOf) {
   var byId = {}, order = [];
   for (var i = 0; i < lists.length; i++) {
@@ -1173,16 +1046,14 @@ function unionById(lists, tsOf) {
 function syncTsOrder(o) { return o.updatedAt || o.paidAt || o.createdAt || ''; }
 function syncTsEnt(x) { return x.updatedAt || x.createdAt || ''; }
 function syncTsMove(m) { return m.createdAt || m.date || ''; }
-// Buang item yang sudah dihapus (catatan hapusnya lebih baru dari item)
 function syncAlive(tomb, listName, list) {
   var tt = tomb[listName] || {};
   return (list || []).filter(function (x) {
     if (!x || !x.id || !tt[x.id]) return true;
-    // item masih hidup kalau itemnya LEBIH BARU (atau sama) dari catatan hapusnya
+    // item masih hidup kalau itemnya LEBIH BARU
     return (x.updatedAt || x.createdAt || '') >= tt[x.id];
   });
 }
-// Payload data usaha yang disinkronkan = data akun + pengaturan
 function syncStorePayload(state) {
   var p = accPayload(state);
   p.settings = state.settings;
@@ -1201,7 +1072,7 @@ var SyncNet = {
     return {
       cap: this._cap, srv: this._srv ? (this._srv.server || '?') : null,
       key: !!CloudStore.getKey(),
-      auth: CloudStore.getKey() ? 'kunci' : ((st && st.account && st.account.passHash) ? 'akun' : 'tidak-ada'), // v2.15
+      auth: CloudStore.getKey() ? 'kunci' : ((st && st.account && st.account.passHash) ? 'akun' : 'tidak-ada'),
       lastPush: m.lastPush || 0, lastPull: m.lastPull || 0,
       lastErr: m.lastErr || '', lastErrAt: m.lastErrAt || 0,
       busy: this._busyPush || this._busyPull, device: syncDeviceId()
@@ -1219,8 +1090,6 @@ var SyncNet = {
   },
   headers: function () {
     var h = ServerBridge.keyHeaders();
-    // v2.15: kirim passHash akun — server menerima key backup ATAU pass akun.
-    // Efeknya: cukup login akun yang sama di tiap HP, TANPA isi password backup.
     try {
       var st = this._getState ? this._getState() : null;
       var ph = st && st.account && st.account.passHash;
@@ -1228,7 +1097,7 @@ var SyncNet = {
     } catch (e) {}
     return h;
   },
-  // v2.15: auth tersedia? (server python LAN gak butuh; server cloud butuh key ATAU pass akun)
+  // auth tersedia?
   hasAuth: function () {
     if (this._srv && this._srv.server === 'python') return true;
     if (CloudStore.getKey()) return true;
@@ -1237,9 +1106,7 @@ var SyncNet = {
       return !!(st && st.account && st.account.passHash);
     } catch (e) { return false; }
   },
-  // ---- ambil data akun dari cloud apa adanya (dipakai saat LOGIN) ----
-  // v2.15: passH = hash kata sandi yang baru diketik — jadi login ke akun
-  // yang sama langsung lolos server tanpa perlu password backup.
+  // ----- ambil data akun dari cloud apa adanya -----
   fetchAccount: function (phone, passH) {
     var self = this;
     if (!ServerBridge.isHttp()) return Promise.resolve(null);
@@ -1256,7 +1123,7 @@ var SyncNet = {
       })
       .catch(function () { return null; });
   },
-  // ---- GABUNGkan store lokal + store remote (fungsi murni) ----
+  // ----- GABUNGkan store lokal + store remote (fungsi murni) -----
   mergeStores: function (localP, remoteP) {
     var tomb = {};
     SYNC_TOMB_LISTS.forEach(function (k) {
@@ -1284,7 +1151,7 @@ var SyncNet = {
     out.settings = Object.assign({}, (localP && localP.settings) || {}, (remoteP && remoteP.settings) || {});
     return out;
   },
-  // ---- tarik dari cloud lalu gabungkan ke state yang sedang jalan ----
+  // ----- tarik dari cloud lalu gabungkan ke state yang sedang jal -----
   _mergeRemote: function (data) {
     try {
       var cur = this._getState();
@@ -1319,7 +1186,7 @@ var SyncNet = {
     var st = this._getState();
     var acc = st && st.account;
     if (!acc || !acc.phone) return Promise.resolve(false);
-    if (!this.hasAuth()) return Promise.resolve(false); // v2.15: key ATAU pass akun
+    if (!this.hasAuth()) return Promise.resolve(false);
     this._busyPull = true;
     var url = '/api/sync?acc=' + encodeURIComponent(acc.phone) + (this._lastSha ? '&rev=' + encodeURIComponent(this._lastSha) : '');
     return fetch(url, { cache: 'no-store', headers: this.headers() })
@@ -1342,14 +1209,14 @@ var SyncNet = {
       })
       .catch(function () { self._busyPull = false; return false; });
   },
-  // ---- kirim data akun ini ke cloud ----
+  // ----- kirim data akun ini ke cloud -----
   push: function (reason) {
     var self = this;
     if (this._busyPush || !this._getState || this._cap !== 'ok') return Promise.resolve(false);
     var st = this._getState();
     var acc = st && st.account;
     if (!acc || !acc.phone) return Promise.resolve(false);
-    if (!this.hasAuth()) return Promise.resolve(false); // v2.15: key ATAU pass akun
+    if (!this.hasAuth()) return Promise.resolve(false);
     var body = JSON.stringify({
       acc: { phone: acc.phone, name: acc.name || '', business: acc.business || '', address: acc.address || '', role: acc.role || 'Pemilik', passHash: acc.passHash || '', createdAt: acc.createdAt || '' },
       store: syncStorePayload(st),
@@ -1375,7 +1242,6 @@ var SyncNet = {
           self._lastSha = j.sha || self._lastSha;
           syncMetaSave({ lastPush: Date.now(), lastErr: '' });
         } else if (j && j.error === 'CONFLICT' && j.sha) {
-          // perangkat lain baru saja mengirim → tarik, gabungkan, kirim ulang
           self._lastSha = j.sha;
           syncMetaSave({ lastErr: 'CONFLICT', lastErrAt: Date.now() });
           setTimeout(function () { self.pull('conflict').then(function () { self.push('conflict-retry'); }); }, 700);
@@ -1392,17 +1258,16 @@ var SyncNet = {
         return false;
       });
   },
-  // ---- dipanggil store tiap data berubah ----
+  // ----- dipanggil store tiap data berubah -----
   onLocalChange: function () {
     if (this._applying) { this._applying = false; return; } // hasil tarikan → jangan kirim balik
     if (this._pushTimer || !this._getState) return;
     var self = this;
     this._pushTimer = setTimeout(function () { self._pushTimer = 0; self.push('change'); }, SYNC_PUSH_DEBOUNCE);
   },
-  // ---- tombol manual "Sinkron sekarang" ----
+  // ----- tombol manual "Sinkron sekarang" -----
   syncNow: function () {
     var self = this;
-    // v2.15: kalau cek server belum selesai, cek dulu — biar manual sync gak nge-gagal diam
     var ready = this._srv ? Promise.resolve(this._cap) : this.checkCap();
     return ready.then(function () { return self.pull('manual'); }).then(function () { return self.push('manual'); });
   },
@@ -1428,18 +1293,11 @@ var SyncNet = {
 const AppContext = React.createContext(null);
 const useAppStore = () => React.useContext(AppContext);
 
-// Rollover otomatis: pesanan yang bukan hari ini dipindah ke archivedOrders.
-// Dipanggil saat load + tiap 30 detik + saat tab kembali aktif, jadi pesanan
-// kemarin otomatis "hilang" dari daftar aktif tanpa perlu buka-tutup app.
-// v2.29: "hari ini" sekarang pakai tanggal LOKAL (dayKeyOf) — bukan UTC —
-// jadi pergantian hari pas tengah malam WIB, bukan jam 07:00 pagi.
 function applyRollover(state) {
   const today = todayKey();
   if (state.lastArchiveDate === today) return state;
   const stillToday = state.orders.filter(o => dayKeyOf(o.createdAt) === today);
   const toArchive = state.orders.filter(o => dayKeyOf(o.createdAt) !== today);
-  // Pesanan tanpa tanggal (data korup) JANGAN diarsip: biarkan tetap aktif
-  // supaya tidak ada pesanan yang menghilang tanpa jejak.
   const next = { ...state, orders: stillToday, lastArchiveDate: today };
   if (toArchive.length > 0) {
     next.archivedOrders = [...(state.archivedOrders || []), ...toArchive];
@@ -1453,8 +1311,6 @@ function AppProvider({ children }) {
     let loaded;
     try { const s = localStorage.getItem(STORAGE_KEY); if (s) loaded = JSON.parse(s); } catch(e) {}
     if (!loaded) {
-      // Migrasi dari v3: ambil menu/outlet/kasir/meja milik user,
-      // tapi KOSONGKAN semua angka (pesanan, omzet, arsip, pergerakan stok)
       try {
         const legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) || 'null');
         if (legacy && Array.isArray(legacy.products)) {
@@ -1469,22 +1325,19 @@ function AppProvider({ children }) {
       } catch(e) {}
     }
     if (!loaded) loaded = generateSeed();
-    // Normalisasi settings: field baru (mis. theme) dapat default aman utk data lama
+    // Normalisasi settings: field baru
     loaded.settings = Object.assign({ taxRate:0, outletId:'outlet-1', cashierId:'emp-1', online:true, fiturHPP:false, theme:'emerald', lang:'id', qrisImage:'' }, loaded.settings || {});
     if (MD_THEME_KEYS.indexOf(loaded.settings.theme) === -1) loaded.settings.theme = 'emerald';
-    if (loaded.settings.lang !== 'en') loaded.settings.lang = 'id'; // v2.13: hanya 'id' | 'en'
+    if (loaded.settings.lang !== 'en') loaded.settings.lang = 'id'; // hanya 'id' | 'en'
     loaded.archivedOrders = loaded.archivedOrders || [];
-    loaded.tombstones = loaded.tombstones || {}; // v2.14: catatan hapus per daftar
-    // v2.13 AKUN: normalisasi akun aktif + daftarkan ke registry perangkat ini
+    loaded.tombstones = loaded.tombstones || {};
+    // AKUN
     loaded.account = (loaded.account && loaded.account.phone) ? {
       phone: String(loaded.account.phone), name: loaded.account.name || '', business: loaded.account.business || '',
       address: loaded.account.address || '', role: loaded.account.role || 'Pemilik',
       passHash: loaded.account.passHash || '', createdAt: loaded.account.createdAt || ''
     } : null;
     if (loaded.account) accRegistrySave(loaded.account);
-    // v2.10 NORMALISASI DATA — perbaiki layar blank putih di Stok & Bahan → tab
-    // Produk: data lama/backup kadang punya produk TANPA varian (p.variants
-    // undefined) → p.variants.length meledak → React unmount → layar putih.
     (loaded.products || []).forEach(function(p) {
       if (!Array.isArray(p.variants) || p.variants.length === 0) {
         p.variants = [{ id: 'var-' + p.id + '-1', productId: p.id, name: 'Reguler', priceMod: 0 }];
@@ -1504,25 +1357,20 @@ function AppProvider({ children }) {
   const [cart, setCart] = React.useState([]);
   const [cartTableId, setCartTableId] = React.useState(undefined);
   const [cartOrderType, setCartOrderType] = React.useState('DINE_IN');
-  // v2.25: paket "Ubah Pesanan" — detail pesanan batal yang akan dimuat ke
-  // keranjang saat layar Tambah Pesanan dibuka (nama, tempat, catatan, biaya,
-  // diskon). Hanya untuk sesi aktif — tidak ikut disimpan/sinkron.
   const [cartRestore, setCartRestore] = React.useState(null);
-  // v2.14 SINKRON: ref data terkini buat mesin sinkron (push/pull di luar render)
+  // SINKRON: ref data terkini buat mesin sinkron
   const stateRef = React.useRef(state);
   stateRef.current = state;
 
   React.useEffect(() => {
-    if (window.__MIAPOS_ACC_SWITCH) return; // v2.13: sedang ganti akun — jangan timpa swap
+    if (window.__MIAPOS_ACC_SWITCH) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
-    // v2.13 AKUN: snapshot data usaha per akun — dipakai saat akun yang sama masuk di HP lain
+    // AKUN: snapshot data usaha per akun
     try { if (state.account && state.account.phone) saveAccSnapshot(state.account.phone, state); } catch(e) {}
-    // v2.14 SINKRON: data berubah → jadwalkan kirim ke cloud (biar HP lain ikut)
+    // SINKRON: data berubah → jadwalkan kirim ke cloud
     try { SyncNet.onLocalChange(); } catch(e) {}
   }, [state]);
 
-  // v2.14 SINKRON OTOMATIS: init mesin sinkron — tarik saat app dibuka /
-  // kembali aktif + rutin tiap 45 detik; kirim saat data berubah.
   React.useEffect(function() {
     try {
       SyncNet.init(
@@ -1533,17 +1381,11 @@ function AppProvider({ children }) {
     return function() { try { clearInterval(SyncNet._pullTimer); } catch (e) {} };
   }, []);
 
-  // v2.7 CLOUD AUTO-BACKUP: tiap data berubah & online, snapshot dikirim ke
-  // /api/backup (Vercel) → tersimpan ke folder backups/ di repo GitHub.
-  // TANPA Termux, tanpa jaga server, tanpa nguras batre — kerja beratnya di cloud.
-  // Aturan main: maksimal 1x per 2 jam, dan cuma kalau datanya beneran berubah.
   React.useEffect(() => {
     try {
       var online = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
       if (!online) return;
       var key = localStorage.getItem('miapos-cloud-key') || '';
-      // v2.23: TANPA PASSWORD — backup jalan otomatis selama sudah login akun
-      // (auth pakai passHash akun). Password backup (kunci) jadi OPSIONAL.
       var accAuthed = !!(state.account && state.account.phone && state.account.passHash);
       if (!key && !accAuthed) return;
       var s = JSON.stringify(state);
@@ -1571,7 +1413,7 @@ function AppProvider({ children }) {
     } catch (e) {}
   }, [state]);
 
-  // Rollover LIVE: cek pergantian hari tiap 30 detik + saat tab kembali aktif
+  // Rollover LIVE
   React.useEffect(() => {
     function checkDay() {
       const today = todayKey();
@@ -1620,11 +1462,10 @@ function AppProvider({ children }) {
     // setter umum utk Owner Zone (QRIS, dll)
     updateSettings: (patch) => setState(s => ({ ...s, settings: { ...s.settings, ...(patch || {}) } })),
     setTheme: (t) => setState(s => (MD_THEME_KEYS.indexOf(t) === -1 || t === s.settings.theme) ? s : ({ ...s, settings: { ...s.settings, theme: t } })),
-    // v2.13: ganti bahasa aplikasi (Indonesia / English) — tersimpan di settings.lang
+    // ganti bahasa aplikasi (Indonesia / English)
     setLang: (l) => setState(s => (['id','en'].indexOf(l) === -1 || l === s.settings.lang) ? s : ({ ...s, settings: { ...s.settings, lang: l } })),
-    // v2.13 AKUN: daftar akun baru — data yang sudah ada di perangkat ini diadopsi menjadi milik akun
+    // AKUN: daftar akun baru
     registerAccount: (acc2) => { if (!acc2 || !acc2.phone) return; var a2 = { ...acc2, role: 'Pemilik' }; accRegistrySave(a2); setState(s => ({ ...s, account: a2 })); },
-    // v2.13 AKUN: ubah profil akun (nama / nomor / kata sandi)
     updateAccount: (patch) => setState(s => { if (!s.account || !patch) return s; var a3 = { ...s.account, ...patch }; accRegistrySave(a3); return { ...s, account: a3 }; }),
     addToCart: (productId, variantId) => {
       const p = state.products.find(x => x.id === productId); if (!p) return;
@@ -1644,11 +1485,9 @@ function AppProvider({ children }) {
     clearCart: () => { setCart([]); setCartTableId(undefined); setCartOrderType('DINE_IN'); },
     checkout: ({ method, paid, discount=0, customerName='', notes='', tempat='', extraCharges=null }) => {
       if (cart.length === 0) return null;
-      discount = Number(discount) || 0; // v2.10 FIX RpNaN: discount event/aneh dianggap 0
-      // v2.21: biaya tambahan dari KERANJANG (ongkir, packing, dll) ikut ke order
-      // v2.24: kini membawa qty + catatan — biaya jadi item kaya menu
+      discount = Number(discount) || 0;
       const extras = (extraCharges || []).map(c => ({ id: c.id || uid(), name: String(c.name || '').trim() || 'Tambahan', amount: Math.round(Number(c.amount) || 0), quantity: extraQtyOf(c), notes: String(c.notes || '') }));
-      const extrasSum = extras.reduce((acc, c) => acc + c.amount * c.quantity, 0); // v2.24: × qty
+      const extrasSum = extras.reduce((acc, c) => acc + c.amount * c.quantity, 0);
       const outletId = state.settings.outletId;
       const cashier = state.employees.find(e => e.id === state.settings.cashierId);
       const table = cartTableId ? state.tables.find(t => t.id === cartTableId) : undefined;
@@ -1662,7 +1501,7 @@ function AppProvider({ children }) {
       const order = {
         id:uid(), number, type:cartOrderType, status:'PENDING', paymentStatus:'PAID', paymentMethod:method,
         subtotal, discount, tax:0, serviceCharge:0, total, paid, change,
-        extraCharges: extras, // v2.21
+        extraCharges: extras,
         tableId:table?.id, tableNumber:(tempat || table?.number), cashierId:cashier?.id, cashierName:cashier?.name, outletId,
         customerName: customerName || '', notes: notes || '', queueNumber,
         items: cart.map(c => ({ id:uid()+'-'+Math.random().toString(36).slice(2,5), productId:c.productId, productName:c.productName, variantId:c.variantId, variantName:c.variantName, quantity:c.quantity, price:c.unitPrice, notes:c.notes||'', status:'PENDING', createdAt:nowIso })),
@@ -1689,11 +1528,9 @@ function AppProvider({ children }) {
     },
     saveUnpaidOrder: ({ discount=0, customerName='', notes='', tempat='', extraCharges=null }) => {
       if (cart.length === 0) return null;
-      discount = Number(discount) || 0; // v2.10 FIX RpNaN: discount event/aneh dianggap 0
-      // v2.21: biaya tambahan dari KERANJANG ikut ke pesanan yang disimpan
-      // v2.24: kini membawa qty + catatan — biaya jadi item kaya menu
+      discount = Number(discount) || 0;
       const extras = (extraCharges || []).map(c => ({ id: c.id || uid(), name: String(c.name || '').trim() || 'Tambahan', amount: Math.round(Number(c.amount) || 0), quantity: extraQtyOf(c), notes: String(c.notes || '') }));
-      const extrasSum = extras.reduce((acc, c) => acc + c.amount * c.quantity, 0); // v2.24: × qty
+      const extrasSum = extras.reduce((acc, c) => acc + c.amount * c.quantity, 0);
       const outletId = state.settings.outletId;
       const cashier = state.employees.find(e => e.id === state.settings.cashierId);
       const table = cartTableId ? state.tables.find(t => t.id === cartTableId) : undefined;
@@ -1706,13 +1543,12 @@ function AppProvider({ children }) {
       const order = {
         id:uid(), number, type:cartOrderType, status:'PENDING', paymentStatus:'UNPAID',
         subtotal, discount, tax:0, serviceCharge:0, total, paid:0, change:0,
-        extraCharges: extras, // v2.21
+        extraCharges: extras,
         tableId:table?.id, tableNumber:(tempat || table?.number), cashierId:cashier?.id, cashierName:cashier?.name, outletId,
         customerName: customerName || '', notes: notes || '', queueNumber,
         items: cart.map(c => ({ id:uid()+'-'+Math.random().toString(36).slice(2,5), productId:c.productId, productName:c.productName, variantId:c.variantId, variantName:c.variantName, quantity:c.quantity, price:c.unitPrice, notes:c.notes||'', status:'PENDING', createdAt:nowIso })),
         createdAt:nowIso, updatedAt:nowIso,
       };
-      // Tetap potong bahan baku karena pesanan sudah dibuat
       const newMaterials = [...state.materials];
       const newMovements = [...state.movements];
       order.items.forEach(it => {
@@ -1732,11 +1568,6 @@ function AppProvider({ children }) {
       if (bcRef.current) bcRef.current.postMessage({ type:'ORDER_NEW', outletId:order.outletId, payload:order });
       return order;
     },
-    // v2.24: batalkan pesanan — kini juga untuk pesanan yang SUDAH BAYAR (done).
-    // Kasus nyata: pelanggan konfirmasi QRIS tapi transaksinya gagal & mau ganti
-    // tunai — kasir batalkan pesanan QRIS, lalu buat pesanan baru bayar tunai.
-    // Pesanan batal tidak dihitung dalam omzet/laporan (status CANCELLED), bahan
-    // baku yang terpotong saat pesanan dibuat dikembalikan, dan meja dilepas.
     cancelOrder: (orderId) => setState(s => {
       const o = s.orders.find(x => x.id === orderId) || (s.archivedOrders || []).find(x => x.id === orderId);
       if (!o || o.status === 'CANCELLED') return s;
@@ -1762,14 +1593,6 @@ function AppProvider({ children }) {
         tables: s.tables.map(t => t.currentOrderId === orderId ? { ...t, status: 'DIRTY', currentOrderId: undefined } : t),
       };
     }),
-    // v2.25: BUKA LAGI PESANAN BATAL KE KERANJANG (permintaan owner: "pesanan
-    // yg dibatal bisa diubah lagi kan detail pesanannya, maksudnya ga harus
-    // bkin lagi klo bkin lagi cape namanya"). Semua detail dimuat: menu + qty,
-    // biaya tambahan + qty + catatan, diskon, nama pelanggan, tempat/meja,
-    // catatan dapur & tipe pesanan. Kasir tinggal ubah (mis. ganti tunai) lalu
-    // bayar lagi — TIDAK perlu bikin pesanan dari nol. Catatan pesanan batal
-    // TETAP tersimpan (status CANCELLED, tidak dihitung omzet/laporan); pesanan
-    // baru yang dibuat dari keranjang ini jadi pesanan sendiri.
     restoreOrderToCart: (orderId) => {
       const o = state.orders.find(x => x.id === orderId) || (state.archivedOrders || []).find(x => x.id === orderId);
       if (!o) return null;
@@ -1798,18 +1621,10 @@ function AppProvider({ children }) {
       const tables = s.tables.map(t => t.currentOrderId === orderId ? { ...t, status:'DIRTY', currentOrderId:undefined } : t);
       return { ...s, orders, tables };
     }),
-    // v2.27: UBAH METODE PEMBAYARAN pesanan lunas TANPA membatalkannya —
-    // kasus nyata: pelanggan sempat konfirmasi QRIS lalu ternyata bayar tunai
-    // (atau sebaliknya). Status tetap SUDAH BAYAR; yang diganti cuma metodenya
-    // (Tunai/QRIS/Transfer). v2.27: tunai kini pakai input uang diterima kaya
-    // dialog bayar pertama kali (cashPaid) — kembalian ikut dihitung ulang;
-    // metode non-tunai selalu pas total (kembalian 0).
     updateOrderPaymentMethod: (orderId, method, cashPaid) => setState(s => {
       const src = s.orders.find(x => x.id === orderId) || (s.archivedOrders || []).find(x => x.id === orderId);
       if (!src) return s;
       const total = orderTotalOf(src);
-      // Tunai: pakai uang diterima dari dialog (cashPaid); kalau kosong, pakai
-      // catatan uang yang sudah ada bila ada, kalau tidak ada anggap pas total.
       const paid = method === 'CASH' ? (cashPaid != null && Number(cashPaid) > 0 ? Number(cashPaid) : (Number(src.paid) || total)) : total;
       const change = method === 'CASH' ? Math.max(0, paid - total) : 0;
       const patch = { paymentMethod: method, paid: paid, change: change, updatedAt: new Date().toISOString() };
@@ -1819,25 +1634,17 @@ function AppProvider({ children }) {
         archivedOrders: (s.archivedOrders || []).map(x => x.id === orderId ? { ...x, ...patch } : x),
       };
     }),
-    // Edit order items (add, change qty, remove, recalculate total)
+    // Edit order items
     addOrderItem: (orderId, product, variant) => setState(s => {
       const orders = s.orders.map(o => {
         if (o.id !== orderId) return o;
         const unit = product.price + (variant?.priceMod || 0);
-        // v2.19: menu yang SAMA (produk + varian sama) digabung ke baris yang sudah
-        // ada — qty bertambah 1, tidak lagi bikin baris sendiri (permintaan owner:
-        // "pencet 2x dia malah jadi dibawahnya, ngga bareng, buat baris sendiri").
         const sameLine = (it) => it.productId === product.id && (it.variantId || null) === (variant?.id || null);
         const existing = o.items.find(sameLine);
         let items;
         if (existing) {
-          // v2.21: qty gabung ke baris yang sama, TAPI catat sebagai TAMBAHAN —
-          // badge "Tambahan +N" muncul di aplikasi & nota dapur-tambahan mencetak
-          // cuma porsi yang ditambahin (permintaan owner: "emg gabung cmn lu kasi
-          // catatan di aplikasinya bahwa ada tambahan")
           items = o.items.map(it => sameLine(it) ? { ...it, quantity: it.quantity + 1, addedQty: itemAddedQty(it) + 1, printedAddedQty: Number(it.printedAddedQty) || 0 } : it);
         } else {
-          // v2.21: baris baru lewat sheet detail = 1 porsi tambahan sejak awal
           const newItem = { id: uid(), productId: product.id, productName: product.name, variantId: variant?.id, variantName: variant?.name, quantity: 1, price: unit, notes: '', status: 'PENDING', createdAt: new Date().toISOString(), addedQty: 1, printedAddedQty: 0 };
           items = [...o.items, newItem];
         }
@@ -1850,10 +1657,6 @@ function AppProvider({ children }) {
     updateOrderItemQty: (orderId, itemId, qty) => setState(s => {
       const orders = s.orders.map(o => {
         if (o.id !== orderId) return o;
-        // v2.21: tombol + di detail pesanan = nambah porsi TAMBAHAN (gak perlu buka
-        // sheet Tambah Pesanan buat menu yang sama) — dicatatan di aplikasi lewat
-        // badge "Tambahan +N" & ikut ke nota dapur-tambahan. Tombol − = koreksi:
-        // penghitungan tambahan ikut turun biar gak salah cetak.
         const items = qty > 0 ? o.items.map(it => {
           if (it.id !== itemId) return it;
           const oldQ = Number(it.quantity) || 0;
@@ -1870,18 +1673,11 @@ function AppProvider({ children }) {
       });
       return { ...s, orders };
     }),
-    // v2.21: ubah CATATAN NOTA (catatan di header nota dapur — contoh: Bungkus /
-    // Bawa Pulang) langsung dari detail pesanan — permintaan owner: "tombol
-    // catatan dibawah, buat pesanan tambahan yang maunya dibungkus"
     updateOrderNotes: (orderId, notes) => setState(s => ({
       ...s,
       orders: s.orders.map(o => o.id === orderId ? { ...o, notes: notes || '', updatedAt: new Date().toISOString() } : o),
       archivedOrders: (s.archivedOrders || []).map(o => o.id === orderId ? { ...o, notes: notes || '', updatedAt: new Date().toISOString() } : o),
     })),
-    // v2.28: KOLOM DISKON di detail pesanan belum bayar — diskon LANGSUNG
-    // disimpan ke pesanan (masuk ke simpan pesanan) & total dihitung ulang =
-    // subtotal - diskon + biaya tambahan (pola sama kaya addExtraCharge dll).
-    // Cuma menyentuh pesanan aktif, pesanan lunas di arsip tidak diganggu.
     updateOrderDiscount: (orderId, discount) => setState(s => ({
       ...s,
       orders: s.orders.map(o => {
@@ -1892,13 +1688,11 @@ function AppProvider({ children }) {
         return { ...o, discount: disc, subtotal, total, updatedAt: new Date().toISOString() };
       }),
     })),
-    // v2.19: BIAYA TAMBAHAN — tambah/hapus biaya di luar menu (nama + jumlah).
-    // Ikut menghitung ulang total = subtotal - diskon + biaya tambahan.
     addExtraCharge: (orderId, name, amount) => setState(s => ({
       ...s,
       orders: s.orders.map(o => {
         if (o.id !== orderId) return o;
-        // v2.24: biaya baru mulai dari qty 1, tanpa catatan — qty diatur di barisnya
+        // biaya baru mulai dari qty 1, tanpa catatan
         const charges = [...extraChargesOf(o), { id: uid(), name: String(name || '').trim(), amount: Math.round(Number(amount) || 0), quantity: 1, notes: '' }];
         const subtotal = orderItemsSum(o);
         const total = Math.max(0, subtotal - (o.discount || 0) + extraChargesSum({ extraCharges: charges }));
@@ -1915,7 +1709,7 @@ function AppProvider({ children }) {
         return { ...o, extraCharges: charges, subtotal, total, updatedAt: new Date().toISOString() };
       })
     })),
-    // v2.24: qty per biaya tambahan (kaya qty menu) — total ikut dihitung ulang
+    // qty per biaya tambahan (kaya qty menu)
     updateExtraChargeQty: (orderId, chargeId, qty) => setState(s => ({
       ...s,
       orders: s.orders.map(o => {
@@ -1926,7 +1720,7 @@ function AppProvider({ children }) {
         return { ...o, extraCharges: charges, subtotal, total, updatedAt: new Date().toISOString() };
       })
     })),
-    // v2.24: catatan per biaya tambahan — ikut tercetak di struk kasir
+    // catatan per biaya tambahan
     updateExtraChargeNotes: (orderId, chargeId, notes) => setState(s => ({
       ...s,
       orders: s.orders.map(o => o.id === orderId ? { ...o, extraCharges: extraChargesOf(o).map(c => c.id === chargeId ? { ...c, notes: notes || '' } : c), updatedAt: new Date().toISOString() } : o)
@@ -1935,23 +1729,15 @@ function AppProvider({ children }) {
       ...s,
       orders: s.orders.map(o => o.id === orderId ? { ...o, items: o.items.map(it => it.id === itemId ? { ...it, notes } : it), updatedAt: new Date().toISOString() } : o)
     })),
-    // v2.10: catat waktu cetak dapur terakhir — jadi dasar penanda "Tambahan"
-    // dan daftar item buat Cetak Tambahan (cuma menu yang belum kecetak)
     markKitchenPrinted: (orderId) => setState(s => ({
       ...s,
       orders: s.orders.map(o => o.id === orderId ? { ...o,
         kitchenPrintedAt: new Date().toISOString(),
-        // v2.21: tandai SEMUA tambahan yang baru dicetak sebagai "sudah tercetak"
-        // — Cetak Tambahan berikutnya cuma mencetak tambahan baru yang belakangan
         items: o.items.map(it => ({ ...it, printedAddedQty: Math.max(Number(it.printedAddedQty) || 0, itemAddedQty(it)) })),
         updatedAt: new Date().toISOString() } : o)
     })),
-    // v2.10: hapus kategori custom — menu di dalamnya pindah ke Makanan biar gak hilang
+    // hapus kategori custom
     deleteCategory: (key) => setState(s => {
-      // v2.10 revisi: SEMUA kategori bisa dihapus (kalau salah input), KECUALI
-      // Makanan — dia jangkarnya. Menu di dalam kategori yang dihapus otomatis
-      // pindah ke Makanan. Kategori bawaan yang dihapus dicatat di
-      // settings.deletedBaseCats biar gak muncul lagi di mana-mana.
       if (key === 'FOOD') return s;
       var isBase = !!CATEGORY_LABELS[key];
       return {
@@ -1976,8 +1762,6 @@ function AppProvider({ children }) {
       materials: s.materials.map(m => m.id===materialId ? { ...m, stock: Math.max(0, m.stock + delta), updatedAt: new Date().toISOString() } : m),
       movements: [...s.movements, { id:uid(), materialId, materialName: s.materials.find(m => m.id===materialId)?.name || '', quantity:delta, reason, createdAt:new Date().toISOString() }],
     })),
-    // v2.14: semua aksi tambah/ubah/hapus dicatat waktu (updatedAt) + tombstone
-    // penghapusan — biar sinkron antar HP tahu mana yang lebih baru / terhapus.
     addMaterial: (m) => setState(s => ({ ...s, materials: [...s.materials, { id:'mat-'+Date.now()+'-'+Math.random().toString(36).slice(2,5), outletId: s.settings.outletId, updatedAt:new Date().toISOString(), ...m }] })),
     updateMaterial: (id, patch) => setState(s => ({ ...s, materials: s.materials.map(m => m.id===id ? { ...m, ...patch, updatedAt: new Date().toISOString() } : m) })),
     deleteMaterial: (id) => setState(s => ({ ...s, materials: s.materials.filter(m => m.id !== id), tombstones: withTombstone(s, 'materials', id) })),
@@ -1987,8 +1771,6 @@ function AppProvider({ children }) {
       if (idx < 0) return { ...s, products:[...s.products, p2] };
       return { ...s, products: s.products.map(x => x.id === p.id ? p2 : x) };
     }),
-    // v2.10 revisi 2: import BANYAK menu sekaligus (QR massal) — sekali setState
-    // biar 94 menu masuk rapih atomik, gak 94× update berantakan.
     importProducts: (list) => setState(s => {
       const stamp = new Date().toISOString();
       const list2 = (list || []).map(p => Object.assign({}, p, { updatedAt: stamp }));
@@ -2033,10 +1815,6 @@ const Modal = ({ open, onClose, children, className='' }) => {
   const [dragY, setDragY] = React.useState(0);
   const [dragging, setDragging] = React.useState(false);
   const startYRef = React.useRef(0);
-  // FIX BUG: dulu modal dirender di dalam <header> yang punya animasi transform
-  // (animate-mp-fade-down + fill-mode both) -> position:fixed dihitung relatif
-  // terhadap header, bukan viewport -> popup "muncul di belakang layar".
-  // Solusi: render modal lewat React portal langsung ke document.body.
   if (!open) return null;
   function handleTouchStart(e) { if (e.touches && e.touches[0]) { startYRef.current = e.touches[0].clientY; setDragging(true); } }
   function handleTouchMove(e) { if (dragging && e.touches && e.touches[0]) { var d = e.touches[0].clientY - startYRef.current; if (d > 0) setDragY(d); } }
@@ -2058,10 +1836,6 @@ const Modal = ({ open, onClose, children, className='' }) => {
 const ToastCtx = React.createContext({ show: () => {} });
 const useToast = () => React.useContext(ToastCtx);
 
-// ===== v2.12: MODAL KONFIRMASI RESET DATA (permintaan owner — pernah ke pencet
-// reset gak sengaja pas naruh HP, menu yang udah diinput ilang semua).
-// Tombol "Ya, Reset" DIKUNCI 5 DETIK — hitungan mundur dulu, abis itu baru bisa
-// diklik. Dipakai di Settings (Reset Data) & tombol reset di Topbar desktop.
 function ConfirmResetModal({ open, onClose, onConfirm }) {
   const [left, setLeft] = React.useState(5);
   React.useEffect(function() {
@@ -2091,10 +1865,7 @@ function ConfirmResetModal({ open, onClose, onConfirm }) {
   );
 }
 
-// ===== v2.16: POPUP HASIL CETAK NOTA =====
-// Setiap pencetakan nota (kasir/dapur) hasilnya SELALU ditampilkan di popup:
-// berhasil (terkirim ke printer) atau gagal (beserta alasannya). Kasir tidak
-// perlu lagi bolak-balik mengecek printer — statusnya pasti tertera di popup.
+// ===== POPUP HASIL CETAK NOTA =====
 function PrintStatusModal() {
   var [st, setSt] = React.useState(null);
   React.useEffect(function() {
@@ -2133,7 +1904,6 @@ const Toast = ({ message, type='success', onClose }) => {
 console.log('Miapos: core ready');
 </script>
 
-
 <script type="text/babel" data-presets="react">
 // ===== LAYOUT: TOPBAR + SIDEBAR =====
 function Topbar({ title, subtitle, rightSlot, leftSlot, tone, onBack }) {
@@ -2143,14 +1913,10 @@ function Topbar({ title, subtitle, rightSlot, leftSlot, tone, onBack }) {
   const cashier = employees.find(e => e.id === settings.cashierId);
   const [outletOpen, setOutletOpen] = React.useState(false);
   const [cashierOpen, setCashierOpen] = React.useState(false);
-  const [resetAsk, setResetAsk] = React.useState(false); // v2.12: reset jangan langsung jalan — minta konfirmasi dulu
+  const [resetAsk, setResetAsk] = React.useState(false);
   const [outletEdit, setOutletEdit] = React.useState(null);
   const [outletNew, setOutletNew] = React.useState(false);
   const { show } = useToast();
-  // v2.6: header PUTIH bersih (tema terang) → habis blend ijo di bilah status.
-  // Baris 1: back | judul (tengah) | aksi layar. Baris 2 = strip konteks:
-  // chip GANTI KASIR (hitam) + chip CABANG (putih garis hitam) — SELALU tampil,
-  // punya baris sendiri → judul & chip TIDAK PERNAH sempit-sempitan lagi.
   return React.createElement('header', { className:'app-header-wrap border-b border-slate-200/80 bg-white/95 backdrop-blur-md safe-top animate-mp-fade-down' },
     React.createElement('div', { className:'app-header grid items-center gap-1.5 px-2 py-2 md:px-4 md:py-2.5' },
       React.createElement('div', { className:'flex items-center justify-self-start min-w-0' },
@@ -2167,7 +1933,7 @@ function Topbar({ title, subtitle, rightSlot, leftSlot, tone, onBack }) {
         rightSlot
       )
     ),
-    // --- STRIP KONTEKS: ganti kasir & ganti cabang selalu 1 ketukan, hitam-putih jelas ---
+    // ----- STRIP KONTEKS -----
     React.createElement('div', { className:'mp-context-strip flex items-center gap-2 px-2.5 pb-2 md:px-4 md:pb-2.5 overflow-x-auto no-scrollbar' },
       React.createElement('button', { onClick: () => setCashierOpen(true), title:'Ganti Kasir', className:'mp-chip-kasir flex items-center gap-2 rounded-full bg-slate-900 border border-slate-900 pl-1.5 pr-3 py-1.5 text-white shrink-0 shadow-sm transition active:scale-[0.97]' },
         React.createElement('span', { className:'grid h-6 w-6 place-items-center rounded-full bg-white/20 text-[10px] font-bold shrink-0' }, (cashier?.name || '?').charAt(0)),
@@ -2249,7 +2015,6 @@ function Topbar({ title, subtitle, rightSlot, leftSlot, tone, onBack }) {
       outlet: null, onClose: () => setOutletNew(false),
       onSave: (patch) => { addOutlet(patch); setOutletNew(false); show('Outlet baru ditambahkan'); }
     }),
-    // v2.12: reset dari Topbar desktop juga lewat konfirmasi + jeda 5 detik
     React.createElement(ConfirmResetModal, { open: resetAsk, onClose: function() { setResetAsk(false); }, onConfirm: function() { setResetAsk(false); resetDemo(); show(t('Data direset ke awal')); } })
   );
 }
@@ -2291,8 +2056,6 @@ function OutletEditDialog({ outlet, onClose, onSave }) {
 }
 
 function Sidebar({ active, onChange }) {
-  // NAV lengkap (desktop). Mobile: 5 slot ala aplikasi kasir + FAB tengah:
-  // Home · Pesanan · [FAB +] · Lapor · Set
   const NAV = [
     { key:'dashboard', label: t('Beranda'), icon:'house', mobile:true },
     { key:'pos', label: t('Tambah Pesanan'), icon:'shopping-cart', mobile:true },
@@ -2355,9 +2118,7 @@ function Sidebar({ active, onChange }) {
   );
 }
 
-// ===== v2.8: CUACA (Dashboard) — Open-Meteo gratis, tanpa API key =====
-// Butuh internet sesekali (refresh 30 menit, hasil di-cache). Saat offline,
-// kartu tetap tampil dengan data terakhir — app TETAP 100% jalan offline.
+// ===== CUACA (Dashboard) — Open-Meteo gratis, tanpa API key =====
 var WX_KEY = 'miapos-wx';
 var WX_GEO_KEY = 'miapos-wx-geo';
 var WX_FRESH = 30 * 60 * 1000; // 30 menit
@@ -2372,9 +2133,6 @@ var WX_CODES = {
   85:{ l:'Gerimis Salju', e:'🌨️' }, 86:{ l:'Gerimis Salju', e:'🌨️' },
   95:{ l:'Badai Petir', e:'⛈️' }, 96:{ l:'Badai Petir + Es', e:'⛈️' }, 99:{ l:'Badai Petir + Es', e:'⛈️' }
 };
-// v2.10 FIX BUG: pas malem gambarnya masih matahari ☀️ — emoji cuaca sekarang ikut jam.
-// Malem (18:00–03:59) langit cerah/berawan = versi bulan, bukan matahari.
-// Hujan, kabut, salju, badai tetap sama (emang sama aja siang/malem).
 function wxMap(code, hour) {
   var base = WX_CODES[code] || { l:'Cuaca', e:'☁️' };
   var night = hour != null && (hour >= 18 || hour <= 3);
@@ -2434,21 +2192,13 @@ function wxFetch(force) {
     });
   });
 }
-// Salam sesuai jam — dipakai kartu cuaca
-// v2.10 FIX BUG ASLI: dulu "h <= 14" nyandera jam 0–3 malam → jam 1–3 pagi
-// masih kena "Selamat siang" (ini yang keluhin owner!). Sekarang ranges
-// eksplisit: pagi 04–10, siang 11–14, sore 15–17, malam 18–03.
 function greetParts(h) {
   if (h >= 4 && h <= 10) return { label:'Selamat pagi', emoji:'☀️' };
   if (h >= 11 && h <= 14) return { label:'Selamat siang', emoji:'🌞' };
   if (h >= 15 && h <= 17) return { label:'Selamat sore', emoji:'🌇' };
   return { label:'Selamat malam', emoji:'🌙' };
 }
-// ===== v2.10: TEKS KARTU CUACA RANDOM =====
-// v2.20: pool ditulis ulang — permintaan owner: teksnya JANGAN yang baku kaya
-// poster motivasi ("Hari ini sudah hebat, saatnya rehat" 🤢), juga JANGAN kaku
-// kaya bahasa pemrograman. Sekarang kaya teman ngobrol santai di kasir —
-// gak ada kata "Anda", gak ada kalimat pamungkas, gak ada istilah teknis.
+// ===== TEKS KARTU CUACA RANDOM =====
 var SALAM_POOL = {
   pagi: [
     'Pagi-pagi udah siaga di kasir, mantap 👍',
@@ -2499,19 +2249,12 @@ var SALAM_POOL = {
     'Udah cukup hari ini, sisanya besok lagi 😌'
   ]
 };
-// Periode salam ikut jam: pagi 04–10, siang 11–14, sore 15–17, malam 18–03
-// (v2.10: ranges eksplisit — jam 0–3 WAJIB malam, gak boleh nyandera siang)
 function salamPeriod(h) {
   if (h >= 4 && h <= 10) return 'pagi';
   if (h >= 11 && h <= 14) return 'siang';
   if (h >= 15 && h <= 17) return 'sore';
   return 'malam';
 }
-// v2.20: TEKS DIKUNCI 5 MENIT — permintaan owner: "berubah setiap 5 menit aja,
-// jgn setiap pindah layar jd berubah". Pilihan disimpan di localStorage, jadi
-// pindah layar / buka-tutup app GAK bikin teks ganti. Re-roll cuma kalau
-// (1) sudah lewat 5 menit sejak terakhir ganti, atau (2) periode berganti
-// (pagi→siang→sore→malam), atau (3) teks lama gak ada di pool baru (hasil update).
 var SALAM_KEY = 'miapos_salam_v1';
 var SALAM_MS = 5 * 60 * 1000;
 function salamPick(h) {
@@ -2527,9 +2270,7 @@ function salamPick(h) {
   try { localStorage.setItem(SALAM_KEY, JSON.stringify({ text: text, at: now, per: per })); } catch (e) {}
   return text;
 }
-// ===== v2.10: JAM LIVE DI KARTU CUACA (permintaan owner: "widget jam kece") =====
-// Detak detik + tanggal + ikon siang/malem. Warnanya ikut ganti:
-// siang = gradasi jingga (matahari), malem = gradasi indigo gelap (bulan).
+// ===== JAM LIVE DI KARTU CUACA =====
 function LiveClock() {
   const [now, setNow] = React.useState(function() { return new Date(); });
   React.useEffect(function() {
@@ -2559,16 +2300,13 @@ function LiveClock() {
     React.createElement('p', { className:'text-[9px] md:text-[10px] font-semibold uppercase tracking-wide opacity-90 mt-1' }, tgl)
   );
 }
-// Kartu cuaca — dipasang di Dashboard paling atas (gambar cuaca + suhu + salam + JAM)
+// Kartu cuaca
 function WeatherCard() {
   const { state } = useAppStore();
   const { settings } = state;
   const outlet = state.outlets.find(o => o.id === settings.outletId);
   const cashier = state.employees.find(e => e.id === settings.cashierId);
   const [wx, setWx] = React.useState(function() { return wxReadCache(); });
-  // v2.10 FIX BUG SALAM/GAMBAR NYASAR: HP diemin / app dibungkus lama → timer JS
-  // dibekuin Android, jam gak dihitung ulang → malem hari masih kena "Selamat siang".
-  // Sekarang jam dihitung ulang tiap menit + TIAP APP DIBUKA LAGI (visibility/focus).
   var [, setMinuteTick] = React.useState(0);
   React.useEffect(function() {
     var bump = function() { setMinuteTick(function(t) { return t + 1; }); };
@@ -2594,16 +2332,11 @@ function WeatherCard() {
   }, []);
   var fresh = wx && wx.ok && (Date.now() - (wx.at || 0) < WX_FRESH);
   var staled = wx && wx.ok && !fresh;
-  var nowH = new Date().getHours(); // v2.10: jam dihitung ulang tiap render (ikut menit + resume app)
+  var nowH = new Date().getHours();
   var night = nowH >= 18 || nowH <= 3;
   var cw = wxMap(wx && wx.ok ? wx.code : -1, nowH);
   var g = greetParts(nowH);
   var nama = cashier ? cashier.name : '';
-  // v2.20: teks salam DIKUNCI 5 MENIT lewat localStorage (salamPick) — pindah
-  // layar / buka-tutup app GAK bikin teks ganti (keluhan owner). Pengecekan
-  // jalan tiap 60 detik + tiap app dibuka lagi (visibility/focus); re-roll
-  // sendiri cuma kalau 5 menit sudah lewat atau periode pagi→siang→sore→malam
-  // berganti. Isinya kalimat santai kaya teman, tanpa istilah teknis.
   var [salamSub, setSalamSub] = React.useState(function() { return salamPick(new Date().getHours()); });
   React.useEffect(function() {
     var shuffle = function() { setSalamSub(salamPick(new Date().getHours())); };
@@ -2622,7 +2355,7 @@ function WeatherCard() {
   else detail = 'Cuaca sekitar ' + (outlet ? outlet.name : 'cabang kamu') + ' · Diperbarui ' + jam;
   return React.createElement(Card, { className:'overflow-hidden animate-mp-pop border-sky-100' },
     React.createElement('div', { className:'flex items-center gap-3 p-3 md:p-4' },
-      // v2.10: kotak gambar cuaca ikut suasana — siang cerah, malem gelap kebiruan
+      // kotak gambar cuaca ikut suasana
       React.createElement('div', { className:'grid h-14 w-14 md:h-16 md:w-16 shrink-0 place-items-center rounded-2xl border text-[30px] md:text-4xl leading-none ' +
         (night ? 'bg-gradient-to-br from-indigo-200 via-indigo-100 to-slate-100 border-indigo-200/70'
                : 'bg-gradient-to-br from-sky-100 via-sky-50 to-emerald-50 border-sky-100/80') }, cw.e),
@@ -2630,13 +2363,12 @@ function WeatherCard() {
         React.createElement('div', { className:'flex items-baseline gap-2 flex-wrap' },
           React.createElement('span', { className:'text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900' }, wx && wx.ok ? wx.temp + '°C' : '—'),
           React.createElement('span', { className:'text-xs md:text-sm font-bold text-sky-700' }, wx && wx.ok ? cw.l : 'Cuaca belum tersedia'),
-          // v2.10: kelembapan pindah ke sini — tempatnya diganti widget jam
           wx && wx.ok && wx.hum != null && React.createElement('span', { className:'text-[10px] md:text-xs font-semibold text-sky-600/80' }, '💧 ' + wx.hum + '%')
         ),
         React.createElement('p', { className:'text-xs md:text-sm font-semibold text-slate-700 mt-0.5 leading-snug' }, salamLine),
         React.createElement('p', { className:'text-[10px] md:text-[11px] text-slate-400 mt-0.5 truncate' }, detail)
       ),
-      // v2.10: WIDGET JAM LIVE — detak detik + tanggal, warna ikut siang/malem
+      // WIDGET JAM LIVE
       React.createElement(LiveClock, null)
     )
   );
@@ -2647,7 +2379,6 @@ function DashboardView({ onNavigate }) {
   const { state } = useAppStore();
   const { settings, orders, products, materials, employees } = state;
   const outlet = state.outlets.find(o => o.id === settings.outletId);
-  // v2.24: pesanan batal tidak dihitung dalam omzet dashboard
   const outletOrders = orders.filter(o => o.outletId === settings.outletId && o.paymentStatus === 'PAID' && o.status !== 'CANCELLED');
   const outletProducts = products.filter(p => p.outletId === settings.outletId);
   const outletMaterials = materials.filter(m => m.outletId === settings.outletId);
@@ -2683,7 +2414,7 @@ function DashboardView({ onNavigate }) {
   return React.createElement('div', { className:'flex flex-col min-h-full' },
     React.createElement(Topbar, { title: t('Dashboard'), subtitle: t('Ringkasan - ') + (outlet?.name || '') }),
     React.createElement('main', { className:'flex-1 overflow-y-auto p-2 md:p-4 space-y-3 md:space-y-4 pb-40 md:pb-6 min-h-0' },
-      // v2.10: kartu cuaca NAIK ke paling atas (permintaan owner) — 4 kotak di bawahnya
+      // kartu cuaca NAIK ke paling atas
       React.createElement(WeatherCard, null),
       React.createElement('div', { className:'grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4 mp-stagger' },
         React.createElement(KpiCard, { label:'Omzet Hari Ini', value: formatRupiah(todayRevenue), sub: todayOrders.length + ' transaksi · AOV ' + formatRupiah(avgOrder), icon:'trending-up', color:'blue' }),
@@ -2776,11 +2507,7 @@ function DashboardView({ onNavigate }) {
   );
 }
 
-// ===== v2.16: ANGKA & TEKS OTOMATIS MENYESUAIKAN LEBAR KARTU =====
-// Dulu nilai omzet yang panjang (mis. "Rp4.081.000") terpotong menjadi
-// "Rp4.081.00…" di kartu laporan. FitText otomatis mengecilkan ukuran font
-// sampai teks muat penuh — tidak ada lagi angka/teks yang terpotong atau
-// bertabrakan di kartu statistik.
+// ===== ANGKA & TEKS OTOMATIS MENYESUAIKAN LEBAR KARTU =====
 function FitText({ children, className, min }) {
   var minSize = min || 11;
   var ref = React.useRef(null);
@@ -2808,7 +2535,7 @@ const KpiCard = ({ label, value, sub, icon, color }) => {
     red:'from-red-500 to-rose-600 shadow-red-500/30',
     violet:'from-violet-500 to-purple-600 shadow-violet-500/30'
   };
-  // Count-up: parse angka dari string nilai (mis. 'Rp32.000' -> 32000)
+  // Count-up: parse angka dari string nilai
   const raw = React.useMemo(() => {
     const s = String(value);
     const isRp = s.indexOf('Rp') === 0;
@@ -2868,7 +2595,7 @@ const BarChartSimple = ({ data, xKey, yKey, color='#0f172a' }) => {
 };
 
 const PieChartSimple = ({ data }) => {
-  const settings = useAppStore().state.settings; // v2.10: nama kategori custom ikut kebaca
+  const settings = useAppStore().state.settings;
   if (!data || data.length === 0) return React.createElement('div', { className:'h-[200px] grid place-items-center text-slate-400 text-sm' }, 'No data');
   const colors = [themeMainHex(),'#f59e0b',themeMainHex(),'#8b5cf6','#06b6d4','#ec4899'];
   const total = data.reduce((s,d) => s + d.value, 0);
@@ -2919,17 +2646,11 @@ function POSView({ onBack }) {
   const [notes, setNotes] = React.useState('');
   const [tempat, setTempat] = React.useState('');
   const [itemNotesPicker, setItemNotesPicker] = React.useState(null); // cart item id
-  // v2.22: KERANJANG — tombol Tambah Biaya Tambahan di bawah pilihan Dine In.
-  // Sheet pilih menu dari keranjang dihapus — nambah menu lewat daftar menu.
   const [cartExtras, setCartExtras] = React.useState([]); // biaya tambahan sebelum pesanan dibuat
   const [extraForm, setExtraForm] = React.useState(null); // { name }
   const [extraAmount, setExtraAmount] = React.useState('');
   const { show } = useToast();
 
-  // v2.25: muat detail pesanan yang dibuka lagi (Ubah Pesanan dari pesanan
-  // batal) ke keranjang — nama pelanggan, tempat/meja, catatan dapur, biaya
-  // tambahan & diskon. Menu + qty sudah dimuat langsung ke keranjang di store.
-  // Diskon dititip ke PaymentDialog biar kolom Diskon terisi otomatis.
   var restoreDiscountRef = React.useRef(0);
   React.useEffect(function() {
     if (!cartRestore) return;
@@ -2949,14 +2670,10 @@ function POSView({ onBack }) {
   });
   const cartCount = cart.reduce((s,c) => s+c.quantity, 0);
   const subtotal = cart.reduce((s,c) => s+c.subtotal, 0);
-  // v2.21: total keranjang = menu + biaya tambahan (ongkir, packing, dll)
-  // v2.24: biaya kini item (amount × qty)
   const extrasSum = cartExtras.reduce((s,c) => s + extraQtyOf(c) * (Number(c.amount) || 0), 0);
 
   const total = subtotal + extrasSum;
   const selectedTable = tables.find(t => t.id === cartTableId);
-  // v2.21: simpan Biaya Tambahan dari form keranjang (sama kaya di detail pesanan)
-  // v2.24: biaya baru mulai qty 1 — qty & catatan diatur di kartunya (kaya menu)
   function saveCartExtra() {
     var nm = (extraForm && extraForm.name ? String(extraForm.name) : '').trim();
     var amt = Math.round(Number(extraAmount) || 0);
@@ -2966,7 +2683,7 @@ function POSView({ onBack }) {
     setExtraForm(null); setExtraAmount('');
     show(t('Biaya tambahan ditambahkan'));
   }
-  // v2.24: qty & catatan per biaya tambahan di keranjang (kaya qty menu)
+  // qty & catatan per biaya tambahan di keranjang
   function updateCartExtraQty(id, qty) {
     setCartExtras(function(arr) { return arr.map(x => x.id === id ? { ...x, quantity: Math.max(1, Math.round(Number(qty) || 1)) } : x); });
   }
@@ -2974,18 +2691,10 @@ function POSView({ onBack }) {
     setCartExtras(function(arr) { return arr.map(x => x.id === id ? { ...x, notes: notes || '' } : x); });
   }
 
-  // v2.22: tombol di bawah pilihan Dine In / Bawa Pulang CUMA [Tambah Biaya
-  // Tambahan] — tombol "+ Tambah Menu" DIHAPUS (permintaan owner: nyempil doang).
-  // Nambah menu cukup lewat daftar menu di layar Tambah Pesanan — tinggal tutup
-  // keranjang, ketuk menunya, qty otomatis gabung ke keranjang.
   const cartExtrasActions = React.createElement('div', { className:'space-y-2' },
     React.createElement(Button, { variant:'outline', className:'w-full gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50', onClick: () => { setExtraForm({ name: '' }); setExtraAmount(''); } },
       React.createElement(Icon, { name:'plus-circle', className:'w-4 h-4' }), t('Tambah Biaya Tambahan'))
   );
-  // v2.24: daftar biaya tambahan kini tampil KAYA MENU — tiap biaya jadi kartu
-  // dengan nama, harga satuan, tombol hapus, kolom catatan, dan qty (+/−) dengan
-  // subtotal per baris (permintaan owner: "ntar ada qty ada catatan ada buat
-  // hapusnya, ya sama ky menu lah"). Data lama tanpa qty tetap kehitung qty 1.
   const cartExtrasList = cartExtras.length > 0 ? React.createElement('div', { className:'space-y-2' },
     cartExtras.map(function(c) {
       var q = extraQtyOf(c);
@@ -3013,8 +2722,6 @@ function POSView({ onBack }) {
       );
     })
   ) : null;
-  // keranjang HP: tombol + daftar sekaligus (desktop: tombolnya di header panel,
-  // di bawah Subtotal cukup daftar biayanya aja — biar gak dobel)
   const cartExtrasBlock = React.createElement('div', { className:'space-y-2' }, cartExtrasActions, cartExtrasList);
 
   function handleClick(productId) {
@@ -3022,7 +2729,7 @@ function POSView({ onBack }) {
     addToCart(productId, p.variants[0]?.id);
   }
   function handleCheckout(method, paid, discount) {
-    const extrasNow = cartExtras; // v2.21: ambil sebelum keranjang dibersihin
+    const extrasNow = cartExtras;
     const order = checkout({ method, paid, discount, customerName, notes, tempat, extraCharges: extrasNow });
     if (!order) { show(t('Keranjang kosong'), 'error'); return; }
     setPaymentDialog(false); setCartOpen(false);
@@ -3031,14 +2738,14 @@ function POSView({ onBack }) {
       items: order.items.map(it => ({ name: it.productName, variantName: it.variantName, qty: it.quantity, price: it.price, notes: it.notes || '' })),
       customerName, notes, tempat, orderType: order.type, queueNumber: order.queueNumber, createdAt: order.createdAt,
       serviceCharge: order.serviceCharge, discount: order.discount, cashierName: order.cashierName,
-      extraCharges: extrasNow, // v2.21: biaya tambahan ikut ke struk kasir
+      extraCharges: extrasNow,
     });
     setCustomerName(''); setNotes(''); setTempat(''); setCartExtras([]);
     show(t('Pesanan #') + order.number + t(' (Antrian: ') + order.queueNumber + t(') terkirim ke dapur'));
   }
 
   function handleSaveOrder(discount) {
-    const extrasNow = cartExtras; // v2.21
+    const extrasNow = cartExtras;
     const order = saveUnpaidOrder({ discount, customerName, notes, tempat, extraCharges: extrasNow });
     if (!order) { show(t('Keranjang kosong'), 'error'); return; }
     setPaymentDialog(false); setCartOpen(false);
@@ -3048,7 +2755,7 @@ function POSView({ onBack }) {
 
   // Bikin order UNPAID + langsung cetak struk kasir
   function handleCetakStruk() {
-    const extrasNow = cartExtras; // v2.21
+    const extrasNow = cartExtras;
     const order = saveUnpaidOrder({ discount: 0, customerName, notes, tempat, extraCharges: extrasNow });
     if (!order) { show(t('Keranjang kosong'), 'error'); return; }
     setCartOpen(false);
@@ -3058,7 +2765,7 @@ function POSView({ onBack }) {
       items: order.items.map(it => ({ name: it.productName, variantName: it.variantName, qty: it.quantity, price: it.price, notes: it.notes || '' })),
       customerName, notes, tempat, orderType: order.type, queueNumber: order.queueNumber,
       createdAt: order.createdAt, serviceCharge: order.serviceCharge, discount: order.discount || 0, cashierName: order.cashierName,
-      extraCharges: extrasNow, // v2.21
+      extraCharges: extrasNow,
     };
     show(t('Pesanan #') + order.number + t(' dibuat. Mencetak struk kasir...'));
     setTimeout(() => printReceipt(receipt, 'kasir'), 300);
@@ -3066,7 +2773,7 @@ function POSView({ onBack }) {
 
   // Bikin order UNPAID + langsung cetak nota dapur
   function handleCetakDapur() {
-    const extrasNow = cartExtras; // v2.21
+    const extrasNow = cartExtras;
     const order = saveUnpaidOrder({ discount: 0, customerName, notes, tempat, extraCharges: extrasNow });
     if (!order) { show(t('Keranjang kosong'), 'error'); return; }
     setCartOpen(false);
@@ -3076,9 +2783,9 @@ function POSView({ onBack }) {
       items: order.items.map(it => ({ name: it.productName, variantName: it.variantName, qty: it.quantity, price: it.price, notes: it.notes || '' })),
       customerName, notes, tempat, orderType: order.type, queueNumber: order.queueNumber,
       createdAt: order.createdAt, serviceCharge: order.serviceCharge, discount: order.discount || 0, cashierName: order.cashierName,
-      extraCharges: extrasNow, // v2.21
+      extraCharges: extrasNow,
     };
-    markKitchenPrinted(order.id); // v2.10: nota dapur pertama = baseline item tambahan
+    markKitchenPrinted(order.id);
     show(t('Pesanan #') + order.number + t(' dibuat. Mencetak nota dapur...'));
     setTimeout(() => printReceipt(receipt, 'dapur'), 300);
   }
@@ -3098,7 +2805,6 @@ function POSView({ onBack }) {
             React.createElement(Icon, { name:'plus', className:'w-4 h-4' }),
             React.createElement('span', { className:'hidden sm:inline' }, t('Tambah Menu'))
           ),
-          // View toggle: Grid (kotak) vs List (panjang ke kanan)
           React.createElement('div', { className:'flex items-center gap-0.5 rounded-lg border border-slate-200 p-0.5 shrink-0' },
             [{mode:'grid', icon:'layout-grid', label: t('Tampilan Kotak')},{mode:'list', icon:'list', label: t('Tampilan List')}].map(function(item) {
               return React.createElement('button', {
@@ -3214,7 +2920,6 @@ function POSView({ onBack }) {
                 React.createElement('button', { onClick: () => removeFromCart(c.id), className:'text-emerald-600 p-1' }, React.createElement(Icon, { name:'x', className:'w-3.5 h-3.5' }))
               )
             ),
-            // v2.13: kolom catatan per menu — sama seperti keranjang desktop
             React.createElement(Input, { value: c.notes || '', onChange: e => updateCartItemNotes(c.id, e.target.value), placeholder: t('Catatan dapur (contoh: pedas, tanpa es)'), className: 'h-7 text-xs mt-1.5 border-amber-200/70 bg-amber-50/40' }),
             React.createElement('div', { className:'flex items-center justify-between mt-2' },
               React.createElement('div', { className:'flex items-center gap-1' },
@@ -3262,11 +2967,8 @@ function POSView({ onBack }) {
         React.createElement(Button, { variant:'ghost', size:'sm', className:'w-full mt-3', onClick: () => { setCartTable(undefined); setTableModal(false); } }, t('Tanpa meja (Bawa Pulang)'))
       )
     ),
-    // Variant picker
-    // Variant picker dihapus — semua menu langsung klik tanpa pilih varian
-    // Payment dialog
     React.createElement(PaymentDialog, { open: paymentDialog, onClose: () => setPaymentDialog(false), total, onConfirm: handleCheckout, onSaveOrder: handleSaveOrder, initialDiscount: restoreDiscountRef.current }),
-    // v2.21: form Biaya Tambahan dari keranjang (Nama Biaya + Jumlah Biaya + Simpan)
+    // form Biaya Tambahan dari keranjang
     extraForm && React.createElement(Modal, { open: true, onClose: () => setExtraForm(null), className:'sm:max-w-sm' },
       React.createElement('div', { className:'p-4' },
         React.createElement('h2', { className:'text-base font-bold mb-1' }, t('Biaya Tambahan')),
@@ -3306,8 +3008,6 @@ function POSView({ onBack }) {
             React.createElement('span', null, formatRupiah(it.qty * it.price))
           ))
         ),
-      // v2.13: tamu sering bayar langsung — tombol cetak di layar sukses jadi 2:
-      // nota dapur (dapur langsung masak) + struk kasir (bukti bayar). (permintaan owner)
       React.createElement('div', { className:'grid grid-cols-2 gap-2 mt-3' },
         React.createElement(Button, { variant:'outline', className:'gap-1.5 border-amber-200 text-amber-700 hover:bg-amber-50', onClick: () => { markKitchenPrinted(receipt.id); printReceipt(receipt, 'dapur'); } },
           React.createElement(Icon, { name:'chef-hat', className:'w-4 h-4' }), t('Cetak Dapur')
@@ -3322,8 +3022,6 @@ function POSView({ onBack }) {
         )
       )
     ),
-    // Add Menu dialog
-    // Item notes picker modal
     itemNotesPicker && React.createElement(Modal, { open: true, onClose: () => setItemNotesPicker(null) },
       React.createElement(ItemNotesEditor, {
         item: cart.find(c => c.id === itemNotesPicker),
@@ -3363,7 +3061,7 @@ const AddMenuDialog = ({ open, onClose, onSaved, editProduct }) => {
   const [price, setPrice] = React.useState('');
   const [cost, setCost] = React.useState('');
   const [variants, setVariants] = React.useState([{ id: uid(), name: 'Reguler', priceMod: 0 }]);
-  const [catModalOpen, setCatModalOpen] = React.useState(false); // v2.10: bikin kategori baru
+  const [catModalOpen, setCatModalOpen] = React.useState(false);
   const { show } = useToast();
   const isEdit = !!editProduct;
 
@@ -3413,9 +3111,6 @@ const AddMenuDialog = ({ open, onClose, onSaved, editProduct }) => {
     onSaved();
   }
 
-  // v2.10 revisi: hapus kategori — SEKARANG kategori bawaan (selain Makanan)
-  // juga bisa dihapus kalau salah input. Semua menu di dalamnya otomatis
-  // pindah ke Makanan biar gak ada menu yang hilang.
   function delCat(c) {
     if (c.key === 'FOOD') { show('Kategori Makanan tidak dapat dihapus — kategori ini menjadi tempat menu apabila kategori lain dihapus.', 'error'); return; }
     if (!confirm('Hapus kategori "' + c.label + '"?\nSemua menu di dalamnya otomatis pindah ke kategori Makanan.')) return;
@@ -3435,9 +3130,6 @@ const AddMenuDialog = ({ open, onClose, onSaved, editProduct }) => {
           React.createElement(Label, null, 'Nama Menu'),
           React.createElement(Input, { value: name, onChange: e => setName(e.target.value), placeholder:'contoh: Nasi Goreng Spesial', autoFocus: true })
         ),
-        // Kategori - dengan emoji & warna — v2.10: bisa BIKIN kategori sendiri (+ Kategori)
-        // dan HAPUS kategori (tombol x merah) — bawaan maupun buatan sendiri, kecuali
-        // Makanan. Cocok buat koreksi kategori yang salah ketik.
         React.createElement('div', null,
           React.createElement(Label, null, 'Kategori'),
           React.createElement('div', { className:'grid grid-cols-4 gap-2 mt-1' },
@@ -3464,7 +3156,7 @@ const AddMenuDialog = ({ open, onClose, onSaved, editProduct }) => {
             )
           )
         ),
-        // Harga & HPP (field HPP hanya muncul kalau Fitur Modal & HPP aktif)
+        // Harga & HPP
         React.createElement('div', { className: hpp ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-1 gap-3' },
           React.createElement('div', null,
             React.createElement(Label, null, 'Harga Jual (Rp)'),
@@ -3482,7 +3174,6 @@ const AddMenuDialog = ({ open, onClose, onSaved, editProduct }) => {
           React.createElement(Icon, { name:'check', className:'w-4 h-4' }), isEdit ? 'Simpan Perubahan' : 'Simpan Menu'
         )
       ),
-      // v2.10: modal bikin kategori baru — nama + pilih emoji ikon
       catModalOpen && React.createElement(CategoryModal, {
         onClose: () => setCatModalOpen(false),
         onSave: function(lbl, emoji) {
@@ -3497,7 +3188,7 @@ const AddMenuDialog = ({ open, onClose, onSaved, editProduct }) => {
   );
 };
 
-// ===== v2.10: MODAL KATEGORI BARU (input menu manual bisa atur kategori) =====
+// ===== MODAL KATEGORI BARU =====
 const CAT_EMOJI_CHOICES = ['\uD83C\uDF7D\uFE0F','\uD83C\uDF5C','\uD83C\uDF5A','\uD83C\uDF55','\uD83C\uDF62','\uD83E\uDD57','\uD83C\uDF5E','\uD83E\uDD90','\uD83D\uDC1F','\uD83D\uDC14','\uD83E\uDD69','\u2615','\uD83E\uDDCB','\uD83E\uDD64','\uD83C\uDF7A','\uD83C\uDF70','\uD83C\uDF69','\uD83C\uDF66','\uD83C\uDF6A','\uD83E\uDDC1','\uD83D\uDD25','\u2B50','\uD83E\uDD63','\uD83C\uDF6D'];
 function CategoryModal({ onClose, onSave }) {
   const [lbl, setLbl] = React.useState('');
@@ -3565,7 +3256,6 @@ async function connectPrinter(type) {
 async function printText(device, text) {
   try {
     const server = await device.gatt.connect();
-    // Coba beberapa service umum untuk printer thermal Bluetooth
     const services = ['000018f0-0000-1000-8000-00805f9b34fb', '00001101-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455'];
     let characteristic = null;
     for (const svc of services) {
@@ -3592,7 +3282,7 @@ async function printText(device, text) {
     fullData.set(data, init.length);
     fullData.set(cut, init.length + data.length);
 
-    // Split menjadi chunk 100 bytes (printer Bluetooth biasanya limit)
+    // Split menjadi chunk 100 bytes
     const chunkSize = 100;
     for (let i = 0; i < fullData.length; i += chunkSize) {
       const chunk = fullData.slice(i, i + chunkSize);
@@ -3617,7 +3307,7 @@ const DEFAULT_RESTO = {
   footerText: 'Terimakasih atas kunjungan Anda',
   promoText: 'Made by Miapos',
   queueNumber: 1,
-  queueDate: '', // v2.20: tanggal (YYYY-MM-DD lokal) saat counter antrian terakhir dipakai
+  queueDate: '',
 };
 function getRestoInfo() {
   try { const s = localStorage.getItem(RESTO_STORAGE_KEY); if (s) return { ...DEFAULT_RESTO, ...JSON.parse(s) }; } catch(e) {}
@@ -3629,14 +3319,10 @@ function setRestoInfo(patch) {
   localStorage.setItem(RESTO_STORAGE_KEY, JSON.stringify(next));
   return next;
 }
-// v2.20: tanggal LOKAL perangkat (bukan UTC) — ganti hari dihitung jam 12 malam
-// waktu HP, bukan jam server.
 function todayStr() {
   var d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
-// v2.20: nomor antrian berikutnya yang EFEKTIF — kalau tanggal sudah berganti
-// tapi belum ada pesanan, tampilkan 1 (bukan sisa counter kemarin).
 function nextQueueDisplay() {
   var info = getRestoInfo();
   return info.queueDate === todayStr() ? (info.queueNumber || 1) : 1;
@@ -3644,10 +3330,6 @@ function nextQueueDisplay() {
 function getNextQueueNumber() {
   const info = getRestoInfo();
   const today = todayStr();
-  // v2.20: AUTO-RESET ganti hari (permintaan owner: "udh otomatis reset kan klo
-  // udh jam 12 malem? soalnya klo stuck besok no antriannya jadi masih punya
-  // kemarin"). Sebelumnya counter cuma reset manual di Pengaturan — sekarang
-  // begitu tanggal berganti, pesanan pertama besok otomatis dapat No. 1 lagi.
   const n = info.queueDate === today ? (info.queueNumber || 1) : 1;
   setRestoInfo({ queueNumber: n + 1, queueDate: today });
   return n;
@@ -3666,8 +3348,6 @@ const payMethodLabel = (m) => PAY_METHOD_LABELS[m] || m || '-';
 function formatReceiptESCPOS(receipt, type) {
   const lines = [];
   const W = 32; // 58mm printer ~32 chars
-  // v2.17: konstanta font ESC/POS dipindah ke atas fungsi — dipakai bersama oleh
-  // judul DAPUR dan No. Antrian agar keduanya TAMPIL SAMA BESAR di kertas.
   const ESC = '\u001B';
   const TALL = ESC + '!' + '\u0010';   // ESC ! 0x10 = Select Print Mode: Double-Height only
   const NORMAL = ESC + '!' + '\u0000'; // ESC ! 0x00 = reset font ke normal
@@ -3678,15 +3358,8 @@ function formatReceiptESCPOS(receipt, type) {
   const resto = getRestoInfo();
   const waktu = new Date(receipt.createdAt || Date.now()).toLocaleString('id-ID', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
 
-  // === HEADER (BEDA: nota kasir = info resto; nota dapur = bersih tanpa info resto) ===
+  // ===== HEADER =====
   if (type === 'dapur' || type === 'dapur-tambahan') {
-    // v2.10: nota tambahan tetap bilang "DAPUR" di kepala nota — biar dapur tahu
-    // ini tugas masak, tapi ditandai TAMBAHAN biar gak ketuker sama nota full.
-    // (label "Tambahan" per item emang sengaja GAK dicetak — permintaan owner)
-    // v2.17: judul "DAPUR" / "DAPUR - TAMBAHAN" kini dicetak mode Double-Height
-    // (ESC ! 0x10) — tinggi dobel, lonjong ke bawah, lebar normal: SAMA PERSIS
-    // dengan No. Antrian di bawahnya (permintaan owner: "ukurannya dibikin kaya
-    // no antrian, biar sama besarnya lonjongnya tingginya").
     const headStr = type === 'dapur-tambahan' ? 'DAPUR - TAMBAHAN' : 'DAPUR';
     const headPad = Math.max(0, Math.floor((W - headStr.length) / 2));
     lines.push(TALL + ' '.repeat(headPad) + headStr + NORMAL);
@@ -3699,13 +3372,9 @@ function formatReceiptESCPOS(receipt, type) {
     }
     if (resto.phone) lines.push(center(resto.phone));
   }
-  // v2.16: garis '=' ini sekarang SATU-SATUNYA garis '=' di nota (permintaan
-  // owner — dulu ada dua, bawah header + sebelum footer, kelihatan dobel dan
-  // makan tempat di kertas). Garis ini dipertahankan karena memisahkan info
-  // resto/kepala nota dari detail transaksi.
   lines.push('='.repeat(W));
 
-  // === DETAIL TRANSAKSI ===
+  // ===== DETAIL TRANSAKSI =====
   const orderNo = receipt.number ? 'ORD' + String(receipt.number).padStart(9, '0').slice(-9) : 'ORD' + String(Date.now()).slice(-9);
   lines.push(padLeft('No. Pesanan', orderNo));
   lines.push(padLeft('Waktu', waktu));
@@ -3720,19 +3389,15 @@ function formatReceiptESCPOS(receipt, type) {
   }
   lines.push('-'.repeat(W));
 
-  // === ITEM PESANAN ===
+  // ===== ITEM PESANAN =====
   if (type === 'dapur' || type === 'dapur-tambahan') {
-    // Nota dapur: qty + nama tanpa harga. v2.13: TIDAK LAGI UPPERCASE — nama menu
-    // dicetak huruf normal persis seperti di daftar menu (permintaan owner:
-    // "jgn kapital semua, normal aja kaya nama di menunya biar ga makan space").
-    // Berlaku untuk SEMUA nota: dapur & kasir sama-sama huruf normal.
     receipt.items.forEach(it => {
       const baseName = (it.name || '').split(' (')[0];
       lines.push(it.qty + ' ' + baseName);
       if (it.notes) lines.push('  cat: ' + it.notes);
     });
   } else {
-    // Nota kasir: nama di baris pertama, qty + harga di baris kedua
+    // Nota kasir
     receipt.items.forEach(it => {
       const baseName = (it.name || '').split(' (')[0];
       const variant = it.variantName ? ' ' + it.variantName : '';
@@ -3745,15 +3410,12 @@ function formatReceiptESCPOS(receipt, type) {
     });
   }
 
-  // === FOOTER (kasir saja, dapur cukup No. Antrian) ===
+  // ===== FOOTER (kasir saja, dapur cukup No. Antrian) =====
   if (type !== 'dapur' && type !== 'dapur-tambahan') {
     lines.push('-'.repeat(W));
     const subtotalCalc = receipt.items.reduce((s, it) => s + it.qty * it.price, 0);
     lines.push(padLeft('Subtotal', formatRupiah(subtotalCalc).replace('Rp', '')));
     if (receipt.discount && receipt.discount > 0) lines.push(padLeft('Diskon', '-' + formatRupiah(receipt.discount).replace('Rp', '')));
-    // v2.19: BIAYA TAMBAHAN — biaya di luar menu (ongkos kirim, packing, dll)
-    // ikut tercetak supaya Total di struk selalu cocok dengan yang dibayarkan.
-    // v2.24: kini qty-aware (2x Packing) + catatan biaya ikut tercetak
     (receipt.extraCharges || []).forEach(function(c) {
       var q = extraQtyOf(c);
       var nm = 'Biaya: ' + (q > 1 ? q + 'x ' : '') + (c.name || 'Tambahan');
@@ -3768,16 +3430,7 @@ function formatReceiptESCPOS(receipt, type) {
     lines.push(padLeft('Kembali', formatRupiah(receipt.change).replace('Rp', '')));
   }
 
-  // v2.16: garis '=' kedua DIHAPUS (cukup satu garis '=' per nota — permintaan
-  // owner). No. Antrian langsung setelah item, font double-height tetap menonjol.
-  // No. Antrian — HANYA di NOTA DAPUR (kasir tidak pakai antrian).
-  // Mode DOUBLE HEIGHT (ESC ! 0x10 / byte 0x1B 0x21 0x10): font meregang lonjong
-  // ke bawah (tinggi dobel, lebar normal) — sama dengan judul DAPUR di header.
-  // Setelah baris antrian, reset font ke normal (ESC ! 0x00 / byte 0x1B 0x21 0x00).
   if (type === 'dapur' || type === 'dapur-tambahan') {
-    // v2.18: kasih SATU baris kosong sebelum No. Antrian — biar gak nempel
-    // sama daftar menu (permintaan owner: "agak dispasi dikit, 1 spasi kek,
-    // pokoknya jgn nempel gitu").
     lines.push('');
     const queueStr = 'No. Antrian: ' + (receipt.queueNumber || 1);
     const queuePad = Math.max(0, Math.floor((W - queueStr.length) / 2));
@@ -3788,7 +3441,7 @@ function formatReceiptESCPOS(receipt, type) {
   if (type !== 'dapur' && type !== 'dapur-tambahan') {
     lines.push('');
     if (resto.footerText) {
-      // Word-wrap (bukan char-wrap) supaya kata tidak terpotong di tengah
+      // Word-wrap
       const words = resto.footerText.split(' ');
       let line = '';
       const lines2 = [];
@@ -3812,20 +3465,15 @@ function formatReceiptESCPOS(receipt, type) {
   return lines.join('\n');
 }
 
-// Cache device objects globally untuk auto-print (no re-select needed)
+// Cache device objects globally untuk auto-print
 const _printerDeviceCache = {};
 
-// ===== v2.16: POPUP STATUS CETAK =====
-// Dulu cetak sukses sengaja senyap — kasir jadi bolak-balik mengecek printer.
-// Sekarang setiap hasil cetak (SUKSES / GAGAL) selalu ditampilkan di popup,
-// sesuai permintaan owner.
+// ===== POPUP STATUS CETAK =====
 function notifyPrintStatus(detail) {
   try { window.dispatchEvent(new CustomEvent('miapos-print-status', { detail: detail })); } catch (e) {}
 }
 
 async function printReceipt(receipt, printerType) {
-  // v2.10: nota tambahan gak punya printer sendiri — pakai printer dapur yang sama,
-  // formatnya beda (cuma item tambahan + kepala nota DAPUR - TAMBAHAN)
   const pType = printerType === 'dapur-tambahan' ? 'dapur' : printerType;
   const printerLabel = (printerType === 'dapur' || printerType === 'dapur-tambahan') ? t('Dapur') : t('Kasir/Struk');
   const printers = getPrinters();
@@ -3843,27 +3491,23 @@ async function printReceipt(receipt, printerType) {
   }
   try {
     let device = _printerDeviceCache[pType];
-    // Jika device sudah di-cache dan masih terhubung, langsung cetak
     if (device && device.gatt && device.gatt.connected) {
       const text = formatReceiptESCPOS(receipt, printerType);
       await printText(device, text);
-      // v2.16: popup konfirmasi — kasir langsung tahu cetakan berhasil
       notifyPrintStatus({ ok: true, label: printerLabel, printer: device.name || saved.name });
       return;
     }
-    // Jika device di-cache tapi terputus, coba sambungkan ulang
     if (device) {
       try {
         const text = formatReceiptESCPOS(receipt, printerType);
         await printText(device, text);
-        notifyPrintStatus({ ok: true, label: printerLabel, printer: device.name || saved.name }); // v2.16
+        notifyPrintStatus({ ok: true, label: printerLabel, printer: device.name || saved.name });
         return;
       } catch(e) {
         // Sambung ulang gagal, lanjut ke pemilihan device
         _printerDeviceCache[pType] = null;
       }
     }
-    // Pertama kali atau sambung ulang gagal — pilih device
     device = await navigator.bluetooth.requestDevice({
       filters: [{ name: saved.name }],
       optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb', '00001101-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455']
@@ -3872,20 +3516,17 @@ async function printReceipt(receipt, printerType) {
     _printerDeviceCache[pType] = device; // Cache untuk cetak berikutnya
     const text = formatReceiptESCPOS(receipt, printerType);
     await printText(device, text);
-    // v2.16: popup konfirmasi menggantikan mode senyap
+    // popup konfirmasi menggantikan mode senyap
     notifyPrintStatus({ ok: true, label: printerLabel, printer: device.name || saved.name });
   } catch (e) {
     _printerDeviceCache[pType] = null; // Hapus cache saat gagal
-    // v2.16: kegagalan cetak juga WAJIB tampil di popup (beserta alasannya),
-    // teks nota tetap bisa disalin untuk dikirim manual ke printer.
     notifyPrintStatus({ ok: false, label: printerLabel, error: (e && e.message) ? e.message : String(e), text: stripEsc(formatReceiptESCPOS(receipt, printerType)) });
   }
 }
 
-// Strip karakter ESC/POS untuk ditampilkan sebagai teks pratinjau
 function stripEscForPreview(s) { return (s || '').replace(/\u001B!./g, '').replace(/\u001B./g, ''); }
 
-// Contoh data pratinjau — BISA DIEDIT langsung oleh pengguna
+// Contoh data pratinjau
 function ReceiptPreview({ ver }) {
   const [tab, setTab] = React.useState('kasir');
   const [edit, setEdit] = React.useState(false);
@@ -3962,9 +3603,6 @@ const CartPanel = ({ cart, cartCount, subtotal, total, cartOrderType, selectedTa
         ['DINE_IN','TAKEAWAY'].map(ot => React.createElement(Button, { key: ot, size:'sm', variant: cartOrderType === ot ? 'default' : 'outline', className:'flex-1 h-8 text-xs', onClick: () => { onSetOrderType(ot); if (ot !== 'DINE_IN') onClearTable(); } }, ot === 'DINE_IN' ? t('Dine In') : t('Bawa Pulang')))
       ),
       cartOrderType === 'DINE_IN' && React.createElement('p', { className:'text-xs text-slate-500 mt-1' }, selectedTable ? t('Meja: ') + selectedTable.number : t('Meja belum dipilih')),
-      // v2.22: di bawah pilihan Dine In / Bawa Pulang CUMA [Tambah Biaya Tambahan]
-      // full-width — tombol "+ Tambah Menu" dihapus (nyempil, permintaan owner).
-      // Nambah menu cukup lewat daftar menu di layar Tambah Pesanan.
       React.createElement('div', { className:'mt-2' },
         React.createElement(Button, { variant:'outline', className:'h-9 w-full gap-1.5 text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50', onClick: onAddExtra },
           React.createElement(Icon, { name:'plus-circle', className:'w-3.5 h-3.5' }), t('Tambah Biaya Tambahan'))
@@ -3985,9 +3623,6 @@ const CartPanel = ({ cart, cartCount, subtotal, total, cartOrderType, selectedTa
               React.createElement('button', { onClick: () => onRemove(c.id), className:'text-emerald-600 p-1' }, React.createElement(Icon, { name:'x', className:'w-3.5 h-3.5' }))
             )
           ),
-          // v2.13: KOLUM CATATAN PER MENU — selalu tampil di bawah item yang sudah
-          // diinput (permintaan owner: "dibawah menu yg udh diinput ada kolom buat
-          // catatan"). Ketiknya langsung masuk ke keranjang & ikut ke nota dapur.
           React.createElement(Input, { value: c.notes || '', onChange: e => onUpdateItemNotes && onUpdateItemNotes(c.id, e.target.value), placeholder: t('Catatan dapur (contoh: pedas, tanpa es)'), className: 'h-7 text-xs mt-1.5 border-amber-200/70 bg-amber-50/40' }),
           React.createElement('div', { className:'flex items-center justify-between mt-2' },
             React.createElement('div', { className:'flex items-center gap-1' },
@@ -4019,7 +3654,7 @@ const CartPanel = ({ cart, cartCount, subtotal, total, cartOrderType, selectedTa
   );
 };
 
-// ===== CART ACTIONS (4 tombol: Cetak Struk, Cetak Dapur, Bayar, Bayar Nanti) =====
+// ===== CART ACTIONS =====
 const CartActions = ({ total, onPay, onSaveLater, onCetakStruk, onCetakDapur }) => {
   return React.createElement('div', { className:'space-y-2 pt-2' },
     // Row 1: 2 tombol cetak
@@ -4031,21 +3666,16 @@ const CartActions = ({ total, onPay, onSaveLater, onCetakStruk, onCetakDapur }) 
         React.createElement(Icon, { name:'chef-hat', className:'w-4 h-4' }), t('Cetak Dapur')
       )
     ),
-    // Row 2: Bayar (primary — CTA aksen tema: Royal=oranye, Charcoal=neon)
+    // Row 2: Bayar (primary
     React.createElement(Button, { className:'md-cta w-full h-12 text-base font-semibold gap-2 bg-emerald-500 hover:bg-emerald-600', onClick: onPay },
       React.createElement(Icon, { name:'banknote', className:'w-5 h-5' }), t('Bayar '), formatRupiah(total)
     ),
-    // Row 3: Bayar Nanti — v2.10 FIX RpNaN: onClick membungkus pemanggilan biar
-    // event click GAK ikut ke kirim sebagai diskon (dulu: subtotal - event = NaN)
     React.createElement(Button, { variant:'outline', className:'w-full h-10 gap-1.5 text-sm', onClick: () => onSaveLater() },
       React.createElement(Icon, { name:'clock', className:'w-4 h-4' }), t('Bayar Nanti (Simpan ke Pesanan)')
     )
   );
 };
 
-// v2.21: slot `above` — blok tombol + Menu & Biaya Tambahan yang tampil PERSIS
-// di bawah baris Dine In / Bawa Pulang (permintaan owner: "taro dibawahnya
-// dine in/makan ditempat"), sebelum baris Subtotal/Total.
 const CartSummary = ({ subtotal, total, cartOrderType, selectedTable, onSetOrderType, onClearTable, mobile, above }) => {
   return React.createElement('div', { className:'space-y-2' },
     mobile && React.createElement('div', { className:'flex gap-1' },
@@ -4065,8 +3695,6 @@ const PaymentDialog = ({ open, onClose, total, onConfirm, onSaveOrder, initialDi
   const [method, setMethod] = React.useState('CASH');
   const [paidInput, setPaidInput] = React.useState('');
   const [discountInput, setDiscountInput] = React.useState('');
-  // v2.25: saat dialog dibuka, kolom Diskon terisi dari pesanan yang dibuka
-  // lagi (Ubah Pesanan) — sisanya tetap kosong seperti biasa
   React.useEffect(function() {
     if (open) setDiscountInput(Number(initialDiscount) > 0 ? String(Math.round(Number(initialDiscount))) : '');
   }, [open, initialDiscount]);
@@ -4161,18 +3789,11 @@ console.log('Miapos: POS ready');
 
 <script type="text/babel" data-presets="react">
 // ===== ORDERS LIST VIEW (Daftar Pesanan) =====
-// ===== v2.19: TOMBOL BACK NAVIGASI HP (permintaan kasir) =====
-// Sekarang tombol back di navigasi HP bekerja DI DALAM aplikasi:
-//   detail pesanan → back → daftar pesanan hari ini → back → Dashboard.
-// Di Dashboard, back pertama menampilkan pengingat, back kedua keluar aplikasi
-// (kaya app referensi kasir: "Tekan sekali lagi untuk keluar aplikasi").
-// Dikerjakan dengan History API (pushState/popstate) — jalan di PWA Android.
+// ===== TOMBOL BACK NAVIGASI HP =====
 var MIA_NAV = { modalClose: null, ordersBack: null, suppress: 0 };
 function miaHistoryBack() { MIA_NAV.suppress++; try { history.back(); } catch (e) {} }
 function miaHistoryGo(n) { MIA_NAV.suppress++; try { history.go(n); } catch (e) {} }
 
-// Hook buat modal (detail pesanan, dialog bayar): back = tutup modal.
-// Tutup lewat tombol UI tetap mengkonsumsi entri riwayatnya sendiri.
 function useBackCloseModal() {
   var closeRef = React.useRef(function() {});
   var stateRef = React.useRef({ closedByPop: false });
@@ -4191,8 +3812,6 @@ function useBackCloseModal() {
 function OrdersView({ onNavigate, onBack }) {
   const { state, updateOrderStatus, markOrderPaid, updateOrderDiscount, restoreOrderToCart, cancelOrder } = useAppStore();
   const { settings, orders } = state;
-  // Rollover 24 jam: daftar ini HANYA pesanan hari ini. Pesanan kemarin otomatis
-  // diarsipkan (applyRollover) — lihat kembali lewat Laporan > Riwayat per tanggal.
   const today = todayKey();
   const outletOrders = orders.filter(o => o.outletId === settings.outletId && dayKeyOf(o.createdAt) === today);
   const [filter, setFilter] = React.useState('all'); // all | unpaid | paid
@@ -4201,8 +3820,6 @@ function OrdersView({ onNavigate, onBack }) {
   const [payOrder, setPayOrder] = React.useState(null);
   const { show } = useToast();
 
-  // v2.19: layar ini mendorong satu entri riwayat — back HP dari daftar pesanan
-  // diarahkan ke Dashboard (lewat MIA_NAV.ordersBack yang dipasang di App).
   var backDepthRef = React.useRef(0);
   React.useEffect(function() {
     try { history.pushState({ mia: 'orders' }, ''); } catch (e) {}
@@ -4217,8 +3834,6 @@ function OrdersView({ onNavigate, onBack }) {
   var onNavigateRef = React.useRef(onNavigate);
   onNavigateRef.current = onNavigate;
 
-  // v2.26: pesanan batal TIDAK masuk filter "Belum Bayar" maupun "Sudah Bayar"
-  // — cuma tampil di Semua Status (badge Dibatalkan), tidak dihitung duanya.
   const filtered = outletOrders.filter(o => {
     if (filter === 'unpaid' && (o.paymentStatus !== 'UNPAID' || o.status === 'CANCELLED')) return false;
     if (filter === 'paid' && (o.paymentStatus !== 'PAID' || o.status === 'CANCELLED')) return false;
@@ -4232,7 +3847,6 @@ function OrdersView({ onNavigate, onBack }) {
     return true;
   }).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-  // v2.26: hitungan "belum bayar" tidak ikut menganak pesanan batal
   const unpaidCount = outletOrders.filter(o => o.paymentStatus === 'UNPAID' && o.status !== 'CANCELLED').length;
 
   return React.createElement('div', { className:'flex flex-col min-h-full' },
@@ -4273,7 +3887,7 @@ function OrdersView({ onNavigate, onBack }) {
         ),
         filtered.map(o => {
           const isUnpaid = o.paymentStatus === 'UNPAID';
-          const isCancelled = o.status === 'CANCELLED'; // v2.24
+          const isCancelled = o.status === 'CANCELLED';
           const typeIcon = o.type === 'TAKEAWAY' ? 'shopping-bag' : o.type === 'DINE_IN' ? 'utensils' : 'shopping-bag';
           const typeEmoji = o.type === 'TAKEAWAY' ? '📦' : '🍽️';
           const typeLabel = t(ORDER_TYPE_LABELS[o.type]) || o.type;
@@ -4303,7 +3917,7 @@ function OrdersView({ onNavigate, onBack }) {
             // Show item count
             React.createElement('div', { className:'mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500' },
               o.items.length + ' item · ' + o.items.reduce((s, it) => s + it.quantity, 0) + ' porsi',
-              // v2.21: tanda pesanan pernah ditambahin menu (gabung baris sama / tombol +)
+              // tanda pesanan pernah ditambahin menu
               o.items.some(it => itemAddedQty(it) > 0) && ' · 🏷️ ' + t('Ada Tambahan'),
               o.tableNumber && ' · Meja ' + o.tableNumber,
               o.notes && ' · 📝 ' + o.notes.slice(0, 30)
@@ -4318,12 +3932,6 @@ function OrdersView({ onNavigate, onBack }) {
       onClose: () => setSelectedOrder(null),
       onPay: () => { setPayOrder(selectedOrder); setSelectedOrder(null); },
       onCancel: () => setSelectedOrder(null),
-      // v2.25: Ubah Pesanan — detail pesanan batal dimuat ke keranjang, lalu
-      // langsung dibawa ke layar Tambah Pesanan biar bisa diubah & dibayar lagi
-      // v2.27: jalur "Ubah Pesanan" untuk pesanan LUNAS dihapus dari detail —
-      // kini tombol ini cuma untuk pesanan batal. Penanganan wasPaid di bawah
-      // dibiarkan sebagai pengaman: pesanan lunas otomatis dibatalkan dulu
-      // supaya omzet tidak terhitung ganda, detailnya tetap dimuat ke keranjang.
       onEdit: function() {
         var o = selectedOrder;
         var wasPaid = o.paymentStatus === 'PAID' && o.status !== 'CANCELLED';
@@ -4341,9 +3949,6 @@ function OrdersView({ onNavigate, onBack }) {
       order: payOrder,
       onClose: () => setPayOrder(null),
       onConfirm: (method, paid, discount) => {
-        // v2.28: diskon di dialog bayar ikut DISIMPAN ke pesanan (masuk ke simpan
-        // pesanan) sebelum ditandai lunas — total, kembalian & struk semuanya
-        // memakai angka setelah diskon.
         const disc = Math.max(0, Math.round(Number(discount) || 0));
         const payTotal = Math.max(0, Math.round(orderSubtotalOf(payOrder) + extraChargesSum(payOrder) - disc));
         updateOrderDiscount(payOrder.id, disc);
@@ -4368,11 +3973,7 @@ function OrdersView({ onNavigate, onBack }) {
   );
 }
 
-// ===== v2.10: SHEET "TAMBAH MENU" DI DETAIL PESANAN =====
-// Tampilannya persis kaya layar Tambah Pesanan biasa (search + chip kategori +
-// daftar menu + tombol + hijau), tapi muncul di dalam kotak drag-handle.
-// v2.21: sekarang juga dipakai di KERANJANG (tombol + di bawah pilihan Dine In)
-// lewat props qtyOf/title/subtitle — biar tampilannya konsisten.
+// ===== SHEET "TAMBAH MENU" DI DETAIL PESANAN =====
 function AddItemsSheet({ order, products, onClose, onAdd, qtyOf, title, subtitle }) {
   const { state } = useAppStore();
   const settings = state.settings;
@@ -4410,9 +4011,6 @@ function AddItemsSheet({ order, products, onClose, onAdd, qtyOf, title, subtitle
       React.createElement('div', { className:'max-h-[44vh] overflow-y-auto space-y-1.5 -mx-1 px-1' },
         list.length === 0 && React.createElement('p', { className:'text-sm text-slate-400 text-center py-6' }, 'Menu tidak ditemukan'),
         list.map(function(p) {
-          // v2.19: jumlah menu ini yang sudah ada di pesanan — tampil di bawah
-          // tombol + (kaya layar Tambah Pesanan biasa, permintaan owner)
-          // v2.21: di keranjang, hitung dari keranjang (prop qtyOf)
           var vid = (p.variants && p.variants[0] && p.variants[0].id) || null;
           var qtyInOrder = 0;
           if (qtyOf) { qtyInOrder = qtyOf(p); }
@@ -4444,44 +4042,36 @@ function AddItemsSheet({ order, products, onClose, onAdd, qtyOf, title, subtitle
 function OrderDetailModal({ order, onClose, onPay, onCancel, onEdit }) {
   const { state, addOrderItem, updateOrderItemQty, updateOrderItemNotes: updateOrderItemNote, updateOrderNotes, updateOrderDiscount, markKitchenPrinted, addExtraCharge, removeExtraCharge, updateExtraChargeQty, updateExtraChargeNotes, cancelOrder, updateOrderPaymentMethod } = useAppStore();
   const { products, settings } = state;
-  // v2.10: sheet tambah menu + menu cetak (dapur/tambahan) yang buka ke atas
+  // sheet tambah menu + menu cetak
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [printMenuOpen, setPrintMenuOpen] = React.useState(false);
   const [editItemNotes, setEditItemNotes] = React.useState(null);
-  // v2.19: form Biaya Tambahan (pict 2 — Nama Biaya + Jumlah Biaya + Simpan)
+  // form Biaya Tambahan (pict 2
   const [extraForm, setExtraForm] = React.useState(null); // { name, amount }
   const [extraAmount, setExtraAmount] = React.useState('');
-  // v2.24: konfirmasi batalkan pesanan (termasuk yang sudah bayar/done)
+  // konfirmasi batalkan pesanan
   const [confirmCancel, setConfirmCancel] = React.useState(false);
-  // v2.21: form Catatan Nota (catatan di header nota dapur — contoh: Bungkus)
+  // form Catatan Nota (catatan di header nota dapur
   const [noteEdit, setNoteEdit] = React.useState(false);
   const [noteDraft, setNoteDraft] = React.useState('');
-  // v2.27: tombol Ubah Metode Pembayaran pesanan lunas — langsung 1 tombol
-  // tanpa menu panah karena isinya tinggal satu (permintaan owner).
-  // pmMethod = metode yang dipilih di dialog, pmPaidInput = uang tunai yang
-  // diterima (tampilannya kaya dialog bayar pertama kali: ada kembalian).
   const [payMethodEdit, setPayMethodEdit] = React.useState(false);
   const [pmMethod, setPmMethod] = React.useState('CASH');
   const [pmPaidInput, setPmPaidInput] = React.useState('');
-  // v2.19: tombol back navigasi HP = tutup detail pesanan (kembali ke daftar)
+  // tombol back navigasi HP = tutup detail pesanan
   const backCloseRef = useBackCloseModal();
   backCloseRef.current = onClose;
-  // Get fresh order from state (in case it was updated)
   const currentOrder = state.orders.find(o => o.id === order.id) || (state.archivedOrders || []).find(o => o.id === order.id) || order;
-  // v2.27: nilai turunan dialog Ubah Metode — pola sama kaya PaymentDialog:
-  // total tetap (pesanan lunas), uang diterima & kembalian dihitung ulang saat
-  // metode Tunai dipilih.
   const qrisImg = (state.settings && state.settings.qrisImage) || '';
   const pmTotal = orderTotalOf(currentOrder);
   const pmPaid = pmMethod === 'CASH' ? (parseFloat(pmPaidInput) || 0) : pmTotal;
   const pmChange = pmMethod === 'CASH' ? Math.max(0, pmPaid - pmTotal) : 0;
   const isUnpaid = currentOrder.paymentStatus === 'UNPAID';
-  const isCancelled = currentOrder.status === 'CANCELLED'; // v2.24
-  const isPaid = !isUnpaid && !isCancelled; // v2.26: lunas & tidak batal
+  const isCancelled = currentOrder.status === 'CANCELLED';
+  const isPaid = !isUnpaid && !isCancelled;
   const typeEmoji = currentOrder.type === 'TAKEAWAY' ? '📦' : '🍽️';
   const outletProducts = products.filter(p => p.outletId === settings.outletId && p.available);
   const { show } = useToast();
-  // v2.10: rakit nota dari daftar item — dipakai cetak struk / dapur / tambahan
+  // rakit nota dari daftar item
   function buildReceipt(items) {
     return {
       id: currentOrder.id, number: currentOrder.number, total: orderTotalOf(currentOrder), paid: currentOrder.paid, change: currentOrder.change, method: currentOrder.paymentMethod || 'UNPAID',
@@ -4491,7 +4081,6 @@ function OrderDetailModal({ order, onClose, onPay, onCancel, onEdit }) {
       extraCharges: extraChargesOf(currentOrder),
     };
   }
-  // v2.19: simpan Biaya Tambahan dari form (validasi bahasa baku)
   function saveExtraCharge() {
     var nm = (extraForm && extraForm.name ? String(extraForm.name) : '').trim();
     var amt = Math.round(Number(extraAmount) || 0);
@@ -4501,18 +4090,14 @@ function OrderDetailModal({ order, onClose, onPay, onCancel, onEdit }) {
     setExtraForm(null); setExtraAmount('');
     show(t('Biaya tambahan ditambahkan'));
   }
-  // v2.21: simpan Catatan Nota dari detail pesanan (masuk ke header nota dapur)
+  // simpan Catatan Nota dari detail pesanan
   function saveOrderNote() {
     updateOrderNotes(currentOrder.id, noteDraft.trim());
     setNoteEdit(false);
     show(t('Catatan nota disimpan'));
   }
-  // v2.10: Cetak Dapur = semua item | Cetak Tambahan = cuma item yang belum kecetak
   function doPrintDapur(kind) {
     setPrintMenuOpen(false);
-    // v2.21: nota tambahan mencetak CUMA porsi tambahan yang belum tercetak —
-    // menu yang digabung ke baris yang sama (qty nambah) ikut tercetak, sebanyak
-    // porsi yang ditambahin — bukan seluruh barisnya (biar dapur gak keliru hitung)
     const extra = currentOrder.items.filter(it => itemPendingAddedQty(it) > 0 || itemAddedAt(currentOrder, it));
     if (kind === 'add') {
       if (extra.length === 0) { show(t('Belum ada menu tambahan — semua item sudah tercetak'), 'info'); return; }
@@ -4557,8 +4142,6 @@ function OrderDetailModal({ order, onClose, onPay, onCancel, onEdit }) {
       React.createElement('div', { className:'rounded-lg border p-3 mb-3' },
         React.createElement('div', { className:'flex items-center justify-between mb-2' },
           React.createElement('p', { className:'text-xs font-semibold text-slate-700' }, t('Item Pesanan')),
-          // v2.25: pesanan batal = tertutup — tambah menu lewat tombol Ubah Pesanan
-          // (detail dimuat ke keranjang), bukan lewat sheet ini
           !isCancelled && React.createElement('button', { onClick: () => setSheetOpen(true), className:'text-xs text-emerald-600 font-medium hover:underline inline-flex items-center gap-1' },
             React.createElement(Icon, { name:'plus', className:'w-3.5 h-3.5' }), t('Tambah Pesanan')
           )
@@ -4569,13 +4152,10 @@ function OrderDetailModal({ order, onClose, onPay, onCancel, onEdit }) {
               React.createElement('span', { className:'font-bold text-slate-900 text-sm' }, it.quantity + '× '),
               React.createElement('span', { className:'text-sm' }, it.productName),
               it.variantName && React.createElement('span', { className:'text-xs text-slate-500' }, ' (' + it.variantName + ')'),
-              // v2.10: label TAMBAHAN — cuma tampil di aplikasi, nota cetakan tetap bersih
-              // v2.21: kini juga nangkep tambahan yang DIGABUNG ke baris yang sama /
-              // lewat tombol + di detail — tampil "Tambahan +N" (N = porsi tambahan)
               itemHasTambahan(currentOrder, it) && React.createElement('span', { className:'ml-1.5 inline-flex items-center rounded-full bg-amber-100 text-amber-700 px-1.5 py-0.5 text-[9px] font-bold whitespace-nowrap align-middle' }, itemAddedQty(it) > 0 ? (t('Tambahan') + ' +' + itemAddedQty(it)) : t('Tambahan'))
             ),
             React.createElement('div', { className:'flex items-center gap-1 shrink-0' },
-              // v2.25: pesanan batal = baca saja — qty/catatan diubah lewat Ubah Pesanan
+              // pesanan batal = baca saja
               !isCancelled && React.createElement('button', { onClick: () => setEditItemNotes(it.id), className: cn('p-1 rounded', it.notes ? 'text-emerald-600 bg-emerald-50' : 'text-slate-400 hover:bg-slate-100'), title:'Catatan item' }, React.createElement(Icon, { name:'pencil', className:'w-3 h-3' })),
               !isCancelled && React.createElement('button', { onClick: () => updateOrderItemQty(currentOrder.id, it.id, it.quantity - 1), className:'grid h-6 w-6 place-items-center rounded border text-xs' }, React.createElement(Icon, { name:'minus', className:'w-2.5 h-2.5' })),
               React.createElement('span', { className:'w-6 text-center text-sm font-medium' }, it.quantity),
@@ -4583,17 +4163,11 @@ function OrderDetailModal({ order, onClose, onPay, onCancel, onEdit }) {
               React.createElement('span', { className:'font-medium text-sm ml-1' }, formatRupiah(it.quantity * it.price))
             )
           ),
-          // v2.13: kolom catatan per item — bisa diisi walau pesanan sudah masuk
-          // v2.25: di pesanan batal tampil sebagai teks biasa (baca saja)
           !isCancelled
             ? React.createElement(Input, { value: it.notes || '', onChange: e => updateOrderItemNote(currentOrder.id, it.id, e.target.value), placeholder: t('Catatan dapur (contoh: pedas, tanpa es)'), className: 'h-7 text-xs mt-1.5 border-amber-200/70 bg-amber-50/40' })
             : (it.notes ? React.createElement('p', { className:'text-[11px] text-amber-700 italic mt-1' }, t('Catatan: ') + it.notes) : null)
         ))
       ),
-      // v2.21: tombol CATATAN NOTA — catatan di HEADER nota (kaya kolom "Catatan
-      // untuk Dapur" waktu bikin pesanan). Buat pesanan tambahan yang maunya
-      // dibungkus: ketuk di sini, tulis "Bungkus" / "Bawa Pulang" → ikut ke nota
-      // v2.25: disembunyiin di pesanan batal — ubah lewat Ubah Pesanan
       !isCancelled && React.createElement(Button, { variant:'outline', className:'w-full gap-1.5 border-amber-200 text-amber-700 hover:bg-amber-50 mb-3', onClick: () => { setNoteDraft(currentOrder.notes || ''); setNoteEdit(true); } },
         React.createElement(Icon, { name:'pencil', className:'w-4 h-4' }), t('Catatan Nota')
       ),
@@ -4607,9 +4181,6 @@ function OrderDetailModal({ order, onClose, onPay, onCancel, onEdit }) {
           React.createElement('span', { className:'text-emerald-100' }, t('Diskon')),
           React.createElement('span', null, '-' + formatRupiah(currentOrder.discount))
         ),
-        // v2.19: baris Biaya Tambahan — v2.24: kini jadi item kaya menu, ada qty
-        // (+/−), catatan & hapus (kayanya cuma saat belum dibayar). Data lama tanpa
-        // qty tetap kehitung qty 1.
         extraChargesOf(currentOrder).map(function(c) {
           var q = extraQtyOf(c);
           return React.createElement('div', { key: c.id, className:'mt-1' },
@@ -4634,25 +4205,13 @@ function OrderDetailModal({ order, onClose, onPay, onCancel, onEdit }) {
           React.createElement('span', null, formatRupiah(orderTotalOf(currentOrder)))
         )
       ),
-      // v2.28: KOLOM DISKON — pesanan belum bayar bisa langsung dikasih diskon
-      // dari layar detail, sama kaya kolom Diskon di dialog bayar langsung
-      // (PaymentDialog). Nilainya LANGSUNG disimpan ke pesanan (masuk ke simpan
-      // pesanan) & total di kartu di atas ikut turun seketika.
       isUnpaid && !isCancelled && React.createElement('div', { className:'mb-3' },
         React.createElement(Label, null, t('Diskon (opsional)')),
         React.createElement(Input, { type:'number', min:'0', placeholder:'0', value: currentOrder.discount > 0 ? String(Math.round(Number(currentOrder.discount))) : '', onChange: e => updateOrderDiscount(currentOrder.id, e.target.value) })
       ),
-      // v2.19: tombol Tambah Biaya Tambahan (pict 1) — biaya di luar menu yang
-      // tetap dihitung ke total & tercetak di struk kasir
-      // v2.20: warna ikut TEMA aktif (bukan merah tetap — permintaan owner:
-      // "jgn warna merah tetap, kan ada warna tema, semua tombol menyesuaikan").
-      // Kelas emerald-* diarahkan ke CSS var tema, jadi ganti tema = warna ikut.
       isUnpaid && !isCancelled && React.createElement(Button, { variant:'outline', className:'w-full gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50 mb-3', onClick: () => { setExtraForm({ name: '' }); setExtraAmount(''); } },
         React.createElement(Icon, { name:'plus', className:'w-4 h-4' }), t('Tambah Biaya Tambahan')
       ),
-      // Print buttons — v2.10: tombol Cetak Dapur sekarang punya menu yang BUKA KE ATAS
-      // (kaya sketsa owner): Cetak Dapur = semua item kecetak, Cetak Tambahan = cuma
-      // menu yang ditambahin belakangan. Struk kasir tetap 1 tombol.
       React.createElement('div', { className:'grid grid-cols-2 gap-2 relative z-20' },
         React.createElement(Button, { variant:'outline', className:'gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50', onClick: () => {
           printReceipt(buildReceipt(currentOrder.items), 'kasir');
@@ -4682,27 +4241,13 @@ function OrderDetailModal({ order, onClose, onPay, onCancel, onEdit }) {
           )
         )
       ),
-      // v2.27: UBAH METODE PEMBAYARAN — pesanan lunas kini cukup 1 tombol
-      // langsung tanpa menu panah (isinya tinggal satu, permintaan owner:
-      // "ubah jadi cmn metode pembayaran aja, ubah pesanannya diilangin").
-      // Dialognya tampilannya kaya dialog bayar pertama kali: ada input uang
-      // tunai, tombol cepat & kembalian. Pesanan belum bayar TIDAK dapat
-      // tombol ini — cukup Batalkan Pesanan; pesanan batal tetap pakai tombol
-      // Ubah Pesanan yang sudah ada.
       isPaid && React.createElement(Button, { variant:'outline', className:'w-full gap-1.5 border-slate-200 text-slate-700 hover:bg-slate-50 mb-3', onClick: function() {
         setPmMethod(currentOrder.paymentMethod || 'CASH');
-        // Kalau pesanan asalnya tunai, isi ulang uang yang sudah tercatat biar
-        // kembalian di dialog langsung benar; selain itu mulai kosong (pas total).
         setPmPaidInput(currentOrder.paymentMethod === 'CASH' && Number(currentOrder.paid) > 0 ? String(Math.round(Number(currentOrder.paid))) : '');
         setPayMethodEdit(true);
       } },
         React.createElement(Icon, { name:'banknote', className:'w-4 h-4' }), t('Ubah Metode Pembayaran')
       ),
-      // v2.24: BATALKAN PESANAN — kini juga untuk pesanan yang sudah done/sudah
-      // bayar (kasus nyata: pelanggan konfirmasi QRIS tapi transaksinya gagal &
-      // mau ganti tunai). Pesanan batal = tidak dihitung dalam omzet/laporan,
-      // bahan baku dikembalikan. v2.25: pesanan batal TETAP muncul di daftar
-      // (badge "Dibatalkan") & bisa dibuka lagi lewat tombol Ubah Pesanan.
       !isCancelled && React.createElement(Button, { variant:'outline', className:'w-full gap-1.5 border-red-200 text-red-600 hover:bg-red-50 mb-3', onClick: () => setConfirmCancel(true) },
         React.createElement(Icon, { name:'ban', className:'w-4 h-4' }), t('Batalkan Pesanan')),
       // Action buttons
@@ -4711,17 +4256,11 @@ function OrderDetailModal({ order, onClose, onPay, onCancel, onEdit }) {
         isUnpaid && !isCancelled && React.createElement(Button, { className:'md-cta flex-1 bg-emerald-500 hover:bg-emerald-600', onClick: onPay },
           React.createElement(Icon, { name:'banknote', className:'w-4 h-4' }), 'Bayar Sekarang'
         ),
-        // v2.25: UBAH PESANAN — pesanan batal dibuka lagi ke keranjang: semua
-        // detail ikut (menu+qty, biaya, catatan, pelanggan, meja, diskon), kasir
-        // tinggal ubah & bayar lagi tanpa bikin pesanan dari nol (permintaan
-        // owner: "ga harus bkin lagi klo bkin lagi cape namanya"). Cuma tampil
-        // kalau halaman ini ngasih aksi onEdit (menu Pesanan) — di Laporan/
-        // Riwayat tombolnya tidak ada (read-only).
         isCancelled && onEdit && React.createElement(Button, { className:'md-cta flex-1 bg-emerald-500 hover:bg-emerald-600', onClick: onEdit },
           React.createElement(Icon, { name:'pencil', className:'w-4 h-4' }), t('Ubah Pesanan')
         )
       ),
-      // v2.24: KONFIRMASI BATALKAN PESANAN — bahasa baku, jelas akibatnya apa aja
+      // KONFIRMASI BATALKAN PESANAN
       confirmCancel && React.createElement(Modal, { open: true, onClose: () => setConfirmCancel(false), className:'sm:max-w-sm' },
         React.createElement('div', { className:'p-4' },
           React.createElement('h2', { className:'text-base font-bold mb-1' }, t('Batalkan Pesanan #') + currentOrder.number),
@@ -4738,12 +4277,6 @@ function OrderDetailModal({ order, onClose, onPay, onCancel, onEdit }) {
           )
         )
       ),
-      // v2.27: MODAL UBAH METODE PEMBAYARAN — tampilannya disamain kaya dialog
-      // bayar pertama kali (permintaan owner: "samain aja tampilannya kaya gitu
-      // jgn kaya pict pertama"): pilih metode, kalau Tunai ada input Uang
-      // Diterima + tombol cepat (Uang Pas / 50rb / 100rb / 150rb) + kembalian.
-      // Status pesanan tetap Sudah Bayar; struk berikutnya ikut mencetak metode
-      // & kembalian yang baru.
       payMethodEdit && React.createElement(Modal, { open: true, onClose: () => setPayMethodEdit(false), className:'sm:max-w-full max-h-[90vh] overflow-y-auto' },
         React.createElement('div', { className:'p-4' },
           React.createElement('h2', { className:'text-lg font-bold mb-1' }, t('Ubah Metode Pembayaran')),
@@ -4794,7 +4327,7 @@ function OrderDetailModal({ order, onClose, onPay, onCancel, onEdit }) {
           )
         )
       ),
-      // v2.10: sheet Tambah Menu (tampilan kaya layar Tambah Pesanan, kotak drag-handle)
+      // sheet Tambah Menu
       sheetOpen && React.createElement(AddItemsSheet, {
         order: currentOrder, products: outletProducts,
         onClose: () => setSheetOpen(false),
@@ -4811,7 +4344,7 @@ function OrderDetailModal({ order, onClose, onPay, onCancel, onEdit }) {
           }
         })
       ),
-      // v2.19: FORM BIAYA TAMBAHAN (pict 2) — Nama Biaya + Jumlah Biaya + Simpan
+      // FORM BIAYA TAMBAHAN (pict 2)
       extraForm && React.createElement(Modal, { open: true, onClose: () => setExtraForm(null), className:'sm:max-w-sm' },
         React.createElement('div', { className:'p-4' },
           React.createElement('h2', { className:'text-base font-bold mb-1' }, t('Biaya Tambahan')),
@@ -4828,8 +4361,6 @@ function OrderDetailModal({ order, onClose, onPay, onCancel, onEdit }) {
           )
         )
       ),
-      // v2.21: FORM CATATAN NOTA — tulis "Bungkus" / "Bawa Pulang" dsb, catatan
-      // ini ikut ke header nota dapur pas dicetak
       noteEdit && React.createElement(Modal, { open: true, onClose: () => setNoteEdit(false), className:'sm:max-w-sm' },
         React.createElement('div', { className:'p-4' },
           React.createElement('h2', { className:'text-base font-bold mb-1' }, t('Ubah Catatan Nota')),
@@ -4847,23 +4378,16 @@ function OrderDetailModal({ order, onClose, onPay, onCancel, onEdit }) {
 }
 
 // ===== PAY ORDER DIALOG (untuk pesanan belum bayar) =====
-// v2.28: ada kolom DISKON kaya dialog bayar langsung (PaymentDialog) — permintaan
-// owner ("yg 1 nya kan beda klo langsung bayar dia ada kolom diskon"). Isinya
-// otomatis dari diskon yang sudah disimpan di pesanan; kalau diubah di sini,
-// pas konfirmasi angkanya ikut disimpan ke pesanan & struk memakai total
-// setelah diskon. Total Awal dihitung SEBELUM diskon biar gak dobel potong.
 function PayOrderDialog({ order, onClose, onConfirm }) {
   const { state } = useAppStore();
   const qrisImg = (state.settings && state.settings.qrisImage) || '';
   const [method, setMethod] = React.useState('CASH');
   const [paidInput, setPaidInput] = React.useState('');
   const [discountInput, setDiscountInput] = React.useState(Number(order.discount) > 0 ? String(Math.round(Number(order.discount))) : '');
-  // v2.19: tombol back navigasi HP = batalkan dialog bayar (kembali ke daftar)
+  // tombol back navigasi HP = batalkan dialog bayar
   const backCloseRef = useBackCloseModal();
   var doClose = function() { reset(); onClose(); };
   backCloseRef.current = doClose;
-  // v2.28: Total Awal = subtotal menu + biaya tambahan (SEBELUM diskon) —
-  // diskon jadi baris sendiri, yang dibayar tinggal selisihnya (anti-NaN).
   const baseTotal = Math.max(0, Math.round(orderSubtotalOf(order) + extraChargesSum(order)));
   const discount = Math.max(0, Math.round(parseFloat(discountInput) || 0));
   const finalTotal = Math.max(0, baseTotal - discount);
@@ -4907,8 +4431,6 @@ function PayOrderDialog({ order, onClose, onConfirm }) {
           React.createElement('p', { className:'text-sm font-semibold' }, t('Transfer Bank')),
           React.createElement('p', { className:'text-xs text-slate-500 mt-1' }, t('Konfirmasi setelah transfer diterima'))
         ),
-        // v2.28: kolom diskon + rincian — tampilannya persis kaya dialog bayar
-        // langsung (Total Awal → Diskon → Bayar), isinya tersimpan ke pesanan.
         React.createElement('div', null,
           React.createElement(Label, null, t('Diskon (opsional)')),
           React.createElement(Input, { type:'number', min:'0', placeholder:'0', value: discountInput, onChange: e => setDiscountInput(e.target.value) })
@@ -4937,12 +4459,7 @@ function PayOrderDialog({ order, onClose, onConfirm }) {
 
 console.log('Miapos: Orders ready');
 
-// ===== v2.10: LAPORAN MENU (menggantikan layar Dapur/KDS) =====
-// Permintaan owner: layar dapur diganti laporan menu — biar kelihatan hari ini
-// kejual apa aja, banyaknya berapa, per item per quantity, langsung kesortir
-// dari yang paling banyak terjual. Gak perlu geser-geser riwayat pesanan lagi.
-// v2.10 revisi: ada TANGGALAN — bisa intip kemarin / mundur ke belakang,
-// buat nyiapin stok besok (dapur suka nanya "ayam/bebek kemarin kejual berapa").
+// ===== LAPORAN MENU (menggantikan layar Dapur/KDS) =====
 function MenuSalesView({ onBack }) {
   const { state } = useAppStore();
   const { settings, orders } = state;
@@ -4952,11 +4469,9 @@ function MenuSalesView({ onBack }) {
     return dayKeyOf(d);
   })();
   const [selectedDate, setSelectedDate] = React.useState(today);
-  // v2.10: pesanan yang udah diarsip ikut dihitung — biar tanggal kemarin,
-  // minggu lalu, dst tetap keliatan (arsip dibikin tiap hari lewat rollover).
   const allPaid = React.useMemo(function() {
     var all = [...orders, ...(state.archivedOrders || [])];
-    // v2.24: pesanan batal tidak dihitung dalam laporan menu
+    // pesanan batal tidak dihitung dalam laporan menu
     return all.filter(o => o.outletId === settings.outletId && o.paymentStatus === 'PAID' && o.status !== 'CANCELLED');
   }, [orders, state.archivedOrders, settings.outletId]);
   const paidSel = allPaid.filter(o => dayKeyOf(o.createdAt) === selectedDate);
@@ -4970,7 +4485,7 @@ function MenuSalesView({ onBack }) {
   const totalQty = rows.reduce((s,r) => s + r.qty, 0);
   const totalRev = rows.reduce((s,r) => s + r.revenue, 0);
   const MEDAL = ['🥇', '🥈', '🥉'];
-  // v2.10: geser maju/mundur tanggal (konvensi hari sama kaya layar Laporan)
+  // geser maju/mundur tanggal
   function shiftDate(delta) {
     var d = new Date(selectedDate + 'T00:00:00Z');
     d.setUTCDate(d.getUTCDate() + delta);
@@ -4985,8 +4500,6 @@ function MenuSalesView({ onBack }) {
   return React.createElement('div', { className:'flex flex-col min-h-full' },
     React.createElement(Topbar, { title: t('Laporan Menu'), subtitle: dayWord + ' · ' + paidSel.length + t(' pesanan lunas'), onBack: onBack }),
     React.createElement('main', { className:'flex-1 overflow-y-auto p-2 md:p-4 pb-40 md:pb-6 min-h-0' },
-      // ===== v2.10: NAVIGATOR TANGGAL — panah maju/mundur + klik label buat
-      // buka kalender native + tombol cepat Hari Ini / Kemarin =====
       React.createElement(Card, { className:'border-emerald-100 mb-3' }, React.createElement('div', { className:'p-3 space-y-2' },
         React.createElement('div', { className:'flex items-center gap-2' },
           React.createElement('button', { onClick: () => shiftDate(-1), className:'grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 transition-colors', title:'Hari sebelumnya' },
@@ -5052,10 +4565,7 @@ function MenuSalesView({ onBack }) {
 
 console.log('Miapos: Laporan Menu siap');
 
-// ===== v2.14 LAPORAN PEMBAYARAN (Pengaturan → Kelola) =====
-// Permintaan owner: mau lihat HARI INI orang bayar pakai apa aja (tunai, QRIS,
-// transfer, e-wallet) — dan bisa intip hari-hari sebelumnya pakai tanggalan
-// yang sama kaya Laporan Menu (panah mundur/maju + ketuk buka kalender).
+// ===== LAPORAN PEMBAYARAN (Pengaturan → Kelola) =====
 function PaymentReportView({ onBack }) {
   const { state } = useAppStore();
   const { settings } = state;
@@ -5065,19 +4575,10 @@ function PaymentReportView({ onBack }) {
     return dayKeyOf(d);
   })();
   const [selectedDate, setSelectedDate] = React.useState(today);
-  // Semua pesanan lunas (aktif + arsip) milik outlet aktif — arsip dibikin
-  // otomatis tiap ganti hari (rollover), jadi tanggal berbulan-bulan lalu
-  // tetap kelihatan.
   const allPaid = React.useMemo(function() {
     var all = [...state.orders, ...(state.archivedOrders || [])];
-    // v2.24: pesanan batal tidak dihitung dalam laporan pembayaran
     return all.filter(o => o.outletId === settings.outletId && o.paymentStatus === 'PAID' && o.status !== 'CANCELLED');
   }, [state.orders, state.archivedOrders, settings.outletId]);
-  // Yang dihitung: WAKTU BAYAR-nya (paidAt), bukan waktu pesanan dibuat —
-  // biar sama dengan arti "org pada bayar hari ini".
-  // v2.20: urutan DAFTAR PEMBAYARAN ikut NO. ANTRIAN kecil → besar (permintaan
-  // owner: "no antrian yg di laporan pembayaran lu sortir, biar urut enak diliat").
-  // Kalau nomor antrian sama/kosong, urutkan dari waktu bayar paling awal.
   const paidSel = React.useMemo(function() {
     var qn = function(o) { var n = Number(o.queueNumber); return isFinite(n) && n > 0 ? n : (Number(o.number) || 0); };
     return allPaid
@@ -5088,7 +4589,7 @@ function PaymentReportView({ onBack }) {
         return String(a.paidAt || a.createdAt || '').localeCompare(String(b.paidAt || b.createdAt || ''));
       });
   }, [allPaid, selectedDate]);
-  // Rincian per metode bayar — metode apa pun (CASH/QRIS/TRANSFER/EWALET/ketikan)
+  // Rincian per metode bayar
   var methodMap = new Map();
   paidSel.forEach(function(o) {
     var key = String(o.paymentMethod || 'CASH').trim().toUpperCase() || 'CASH';
@@ -5120,8 +4621,6 @@ function PaymentReportView({ onBack }) {
   return React.createElement('div', { className:'flex flex-col min-h-full' },
     React.createElement(Topbar, { title: t('Laporan Pembayaran'), subtitle: dayWord + ' · ' + totalCount + t(' pesanan lunas'), onBack: onBack }),
     React.createElement('main', { className:'flex-1 overflow-y-auto p-2 md:p-4 pb-40 md:pb-6 min-h-0' },
-      // ===== TANGGALAN — persis kaya Laporan Menu: panah ‹ › + ketuk label
-      // buat buka kalender native + tombol cepat Hari Ini / Kemarin =====
       React.createElement(Card, { className:'border-emerald-100 mb-3' }, React.createElement('div', { className:'p-3 space-y-2' },
         React.createElement('div', { className:'flex items-center gap-2' },
           React.createElement('button', { onClick: () => shiftDate(-1), className:'grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 transition-colors', title:'Hari sebelumnya' },
@@ -5221,13 +4720,10 @@ console.log('Miapos: Laporan Pembayaran siap');
 </script>
 
 <script type="text/babel" data-presets="react">
-// ===== INVENTORY, REPORTS, OUTLETS, SETTINGS — Disediakan modul minimum yang fungsional =====
+// ===== INVENTORY, REPORTS, OUTLETS, SETTINGS =====
 function InventoryView({ onBack }) {
   const { state, adjustMaterial, addMaterial, updateMaterial, deleteMaterial, upsertProduct, updateRecipe, deleteProduct } = useAppStore();
   const { settings, products, materials } = state;
-  // v2.10 FIX BUG LAYAR PUTIH: hpp belum pernah didefinisikan di layar ini,
-  // tapi dipakai di tab Produk (margin) → ReferenceError → React unmount →
-  // layar blank putih pas klik tab "Produk" di Stok & Bahan.
   const hpp = !!state.settings.fiturHPP;
   const outletProducts = products.filter(p => p.outletId === settings.outletId);
   const outletMaterials = materials.filter(m => m.outletId === settings.outletId);
@@ -5449,7 +4945,6 @@ function ReportsView({ onBack }) {
   const hpp = !!settings.fiturHPP;
   const { show } = useToast();
   const outletOrdersAll = orders.filter(o => o.outletId === settings.outletId);
-  // v2.24: pesanan batal tidak dihitung dalam omzet & statistik laporan
   const outletOrders = outletOrdersAll.filter(o => o.paymentStatus === 'PAID' && o.status !== 'CANCELLED');
   const outletProducts = products.filter(p => p.outletId === settings.outletId);
   const outlet = state.outlets.find(o => o.id === settings.outletId);
@@ -5468,7 +4963,6 @@ function ReportsView({ onBack }) {
     return outletOrders.filter(o => new Date(o.createdAt) >= since);
   }, [outletOrders, mode, selectedDate]);
 
-  // Semua pesanan tanggal terpilih (termasuk belum bayar) — dari orders aktif + arsip
   const dayAllOrders = React.useMemo(() => {
     if (mode !== 'day') return [];
     const all = [...outletOrdersAll, ...(state.archivedOrders || []).filter(o => o.outletId === settings.outletId)];
@@ -5514,7 +5008,6 @@ function ReportsView({ onBack }) {
   const payTotal = (m) => { const f = paymentBreakdown.find(p => p.method === m); return f ? f.total : 0; };
   const payCount = (m) => { const f = paymentBreakdown.find(p => p.method === m); return f ? f.count : 0; };
 
-  // Geser tanggal (konvensi UTC-date sama seperti sisa app)
   function shiftDate(delta) {
     var d = new Date(selectedDate + 'T00:00:00Z');
     d.setUTCDate(d.getUTCDate() + delta);
@@ -5623,7 +5116,7 @@ function ReportsView({ onBack }) {
           : React.createElement('div', { className:'space-y-2' },
               dayAllOrders.map(function(o) {
                 const isUnpaid = o.paymentStatus === 'UNPAID';
-                const isCancelled = o.status === 'CANCELLED'; // v2.24
+                const isCancelled = o.status === 'CANCELLED';
                 const typeEmoji = o.type === 'TAKEAWAY' ? '\ud83d\udce6' : '\ud83c\udf7d\ufe0f';
                 return React.createElement('div', {
                   key: o.id, onClick: () => setSelectedOrder(o),
@@ -5751,7 +5244,7 @@ function ReportsView({ onBack }) {
   );
 }
 
-// ===== RIWAYAT PESANAN TAB (lihat pesanan tanggal berapapun, termasuk archived) =====
+// ===== RIWAYAT PESANAN TAB =====
 function RiwayatPesananTab({ state }) {
   const { orders, archivedOrders = [], settings } = state;
   const today = todayKey();
@@ -5764,10 +5257,10 @@ function RiwayatPesananTab({ state }) {
     .filter(o => o.outletId === settings.outletId && dayKeyOf(o.createdAt) === selectedDate)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-  const dayRevenue = dayOrders.filter(o => o.paymentStatus === 'PAID' && o.status !== 'CANCELLED').reduce((s, o) => s + orderTotalOf(o), 0); // v2.24: batal tidak dihitung
-  const dayPaidCount = dayOrders.filter(o => o.paymentStatus === 'PAID' && o.status !== 'CANCELLED').length; // v2.24
-  const dayUnpaidCount = dayOrders.filter(o => o.paymentStatus === 'UNPAID' && o.status !== 'CANCELLED').length; // v2.24
-  const dayCancelledCount = dayOrders.filter(o => o.status === 'CANCELLED').length; // v2.24
+  const dayRevenue = dayOrders.filter(o => o.paymentStatus === 'PAID' && o.status !== 'CANCELLED').reduce((s, o) => s + orderTotalOf(o), 0);
+  const dayPaidCount = dayOrders.filter(o => o.paymentStatus === 'PAID' && o.status !== 'CANCELLED').length;
+  const dayUnpaidCount = dayOrders.filter(o => o.paymentStatus === 'UNPAID' && o.status !== 'CANCELLED').length;
+  const dayCancelledCount = dayOrders.filter(o => o.status === 'CANCELLED').length;
   const dayItems = dayOrders.reduce((s, o) => s + o.items.reduce((q, i) => q + i.quantity, 0), 0);
 
   return React.createElement('div', { className:'space-y-4' },
@@ -5816,7 +5309,7 @@ function RiwayatPesananTab({ state }) {
         : React.createElement('div', { className:'space-y-2 max-h-[600px] overflow-y-auto' },
             dayOrders.map(o => {
               const isUnpaid = o.paymentStatus === 'UNPAID';
-              const isCancelled = o.status === 'CANCELLED'; // v2.24
+              const isCancelled = o.status === 'CANCELLED';
               const typeEmoji = o.type === 'TAKEAWAY' ? '📦' : '🍽️';
               return React.createElement('div', {
                 key: o.id, onClick: () => setSelectedOrder(o),
@@ -5879,7 +5372,7 @@ console.log('Miapos: Reports ready');
 </script>
 
 <script type="text/babel" data-presets="react">
-// ===== KONFIRMASI (pengganti confirm() bawaan browser biar rapi) =====
+// ===== KONFIRMASI =====
 function ConfirmDialog({ open, title, message, confirmLabel, onClose, onConfirm, danger }) {
   return React.createElement(Modal, { open: open, onClose: onClose, className:'sm:max-w-sm' },
     React.createElement('div', { className:'p-4' },
@@ -5896,14 +5389,8 @@ function ConfirmDialog({ open, title, message, confirmLabel, onClose, onConfirm,
   );
 }
 
-// ===== PRODUK VIEW (kelola menu: tambah / edit / hapus / habiskan) =====
-// ===== v2.10: SCAN BARCODE — input menu cepat lewat kamera =====
-// Tombolnya di Pengaturan → Kelola Menu, di samping tombol + (sesuai sketsa owner).
-// Scan barcode/QR → isi nama + harga sekali → menu langsung masuk daftar —
-// lanjut scan lagi, sekali sesi bisa masuk BANYAK menu.
-// Pakai BarcodeDetector bawaan Chrome Android (100% OFFLINE, tanpa library
-// internet). Barcode yang sudah pernah diisi bakal dikenali (gak dobel).
-// Browser tanpa BarcodeDetector → fallback: ketik kode barcode manual.
+// ===== PRODUK VIEW =====
+// ===== SCAN BARCODE — input menu cepat lewat kamera =====
 function BarcodeScanModal({ open, onClose }) {
   const { state, upsertProduct, updateSettings, importProducts } = useAppStore();
   const { show } = useToast();
@@ -5916,21 +5403,16 @@ function BarcodeScanModal({ open, onClose }) {
   const [supported, setSupported] = React.useState(true);
   const [camErr, setCamErr] = React.useState('');
   const [manual, setManual] = React.useState('');
-  const fileRef = React.useRef(null); // v2.10: scan dari gambar di galeri
+  const fileRef = React.useRef(null);
   const [current, setCurrent] = React.useState(null); // { code }
   const [name, setName] = React.useState('');
   const [price, setPrice] = React.useState('');
   const [cat, setCat] = React.useState('FOOD');
   const [added, setAdded] = React.useState(0);
-  // v2.10 revisi 2: QR MASSAL — QR/teks berisi banyak menu ditumpuk dulu di
-  // staging, tinggal tekan "Import Semua". Scan QR bagian 2, bagian 3 (data
-  // dipecah karena kepanjangan)? Otomatis NGGABUNG — teks mentahnya disimpen utuh.
   const [bulkTexts, setBulkTexts] = React.useState([]);
   const bulkTextsRef = React.useRef([]); // sync buat closure kamera (yang lama suka basi)
   const [pasteOpen, setPasteOpen] = React.useState(false);
   const [pasteText, setPasteText] = React.useState('');
-  // snapshot settings/products TERBARU tiap render — onDetect dipanggil dari
-  // loop kamera yang closure-nya masih dari render pertama, jadi wajib lewat ref
   const liveRef = React.useRef({});
   liveRef.current = { settings: settings, products: products };
   const bulkParsed = React.useMemo(function() {
@@ -5976,9 +5458,6 @@ function BarcodeScanModal({ open, onClose }) {
     return function() { stopCam(); };
   }, [open]);
 
-  // v2.10: scan dari GAMBAR di galeri — buka file picker, deteksi barcode/QR
-  // pakai BarcodeDetector yang sama (100% offline). Buat QRIS/barcode yang
-  // cuma ada bentuk screenshot-nya.
   function onPickFile(ev) {
     var f = ev.target.files && ev.target.files[0];
     ev.target.value = '';
@@ -6015,9 +5494,6 @@ function BarcodeScanModal({ open, onClose }) {
     var S = liveRef.current; // settings & products TERBARU (closure kamera gampang basi)
     var exist = S.products.find(function(p) { return String(p.barcode || '') === code; });
     if (exist) { show('Barcode sudah terdaftar: ' + exist.name + ' (' + formatRupiah(exist.price) + ')', 'info'); return; }
-    // v2.10 revisi 2: CEK QR MASSAL DULU — isinya banyak menu (≥2) atau data
-    // kepotong (QR dipecah beberapa bagian) → masukin staging, JANGAN dianggap
-    // 1 menu. Nanti kegabung sama scan/tempel berikutnya, lalu Import Semua.
     var bl = parseMenuListText(code);
     if (bl && (bl.items.length >= 2 || (bl.incomplete && code.length > 80))) {
       if (bulkTextsRef.current.indexOf(code) >= 0) { show('QR massal ini sudah ada di daftar impor — tidak diduplikasi', 'info'); return; }
@@ -6028,10 +5504,6 @@ function BarcodeScanModal({ open, onClose }) {
       show('📦 QR massal: ' + fresh.items.length + ' menu terbaca' + (fresh.incomplete ? ' — data belum lengkap, lanjut pindai/tempel bagian berikutnya' : '') + ' — periksa daftarnya lalu tekan Import Semua', 'info');
       return;
     }
-    // v2.10 revisi: QR isi data menu "MIAPOS|Nama|Harga|Kategori" → sekali scan
-    // LANGSUNG masuk lengkap + kesortir di kategorinya (gak perlu ketik apa-apa).
-    // Kategori belum ada? Otomatis dibikinin. Harga kosong? Form keisi nama+kategori
-    // tinggal isi harga. QR biasa/barcode produk? Form kosong kaya biasa.
     var pq = parseMenuQR(code);
     if (pq && pq.price > 0) {
       var catKey = matchCatKey(S.settings, pq.category);
@@ -6068,8 +5540,6 @@ function BarcodeScanModal({ open, onClose }) {
     if (!lanjut) tutup();
   }
   function tutup() { stopCam(); onClose(); }
-  // v2.10 revisi 2: IMPORT SEMUA dari staging QR massal — duplikat nama ditolak,
-  // kategori yang belum ada DIBIKIN OTOMATIS (lengkap sama emoji nyambungan).
   function importBulk() {
     var bl = bulkParsed;
     if (!bl || !bl.items.length) { show('Belum ada menu yang terbaca — pindai/tempel terlebih dahulu QR daftar menunya', 'error'); return; }
@@ -6125,8 +5595,6 @@ function BarcodeScanModal({ open, onClose }) {
       added > 0 && React.createElement('div', { className:'rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 mb-2 flex items-center gap-2' },
         React.createElement(Icon, { name:'check-circle-2', className:'w-4 h-4 text-emerald-600 shrink-0' }),
         React.createElement('p', { className:'text-xs font-bold text-emerald-700' }, added + ' menu ditambahkan di sesi ini')),
-      // v2.10 revisi: kotak kamera digedein + PEMBUATAN PENUH (square) — QR bukan
-      // kode unik produk, jadi butuh kotak besar biar seluruh QR kebaca sekali ges.
       React.createElement('div', { className:'rounded-xl overflow-hidden bg-slate-900 relative', style: { aspectRatio: '1/1' } },
         supported && !camErr ? React.createElement('video', { ref: videoRef, className:'w-full h-full object-cover', playsInline: true, muted: true })
           : React.createElement('div', { className:'w-full h-full grid place-items-center p-4 text-center' },
@@ -6134,7 +5602,6 @@ function BarcodeScanModal({ open, onClose }) {
                 React.createElement(Icon, { name:'camera', className:'w-8 h-8 mx-auto text-slate-500 mb-2' }),
                 React.createElement('p', { className:'text-xs text-slate-300 leading-relaxed' }, camErr || 'Browser ini tidak mendukung scan kamera (pakai Chrome Android). Ketik kode barcode manual di bawah.'))),
         supported && !camErr && React.createElement('div', { className:'absolute inset-0 grid place-items-center pointer-events-none' },
-          // kotak scan SQUARE besar + sudut aksen — pas buat QR code
           React.createElement('div', { className:'relative w-[76%] max-w-[300px] aspect-square' },
             React.createElement('div', { className:'absolute inset-0 rounded-2xl border-2 border-emerald-400/70', style: { boxShadow: '0 0 0 2000px rgba(0,0,0,0.38)' } }),
             React.createElement('span', { className:'absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-emerald-300 rounded-tl-2xl' }),
@@ -6143,15 +5610,12 @@ function BarcodeScanModal({ open, onClose }) {
             React.createElement('span', { className:'absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-emerald-300 rounded-br-2xl' })
           )
         ),
-        // v2.10: tombol GALERI di samping KIRI bawah kamera — scan dari gambar galeri
+        // tombol GALERI di samping KIRI bawah kamera
         React.createElement('button', { onClick: function() { if (fileRef.current) fileRef.current.click(); },
           className:'absolute left-2 bottom-2 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-2 text-[11px] font-bold text-white shadow-lg active:scale-95 transition-transform' },
           React.createElement(Icon, { name:'image', className:'w-4 h-4 text-emerald-400' }), 'Galeri'),
         current && React.createElement('div', { className:'absolute left-2 top-2 rounded-lg bg-emerald-500 px-2 py-1 text-[10px] font-bold text-white shadow' }, 'Kode: ' + current.code)
       ),
-      // v2.10 revisi 2: PANEL QR MASSAL — QR berisi banyak menu nongol di sini.
-      // Scan QR bagian berikutnya (kalau datanya dipecah) otomatis ngambah ke
-      // daftar yang sama. Cek daftarnya → Import Semua. Beres.
       bulkTexts.length > 0 && React.createElement('div', { className:'mt-3 rounded-xl border-2 border-violet-300 bg-violet-50/70 p-3 animate-mp-pop' },
         React.createElement('div', { className:'flex items-center justify-between gap-2 mb-2' },
           React.createElement('p', { className:'text-xs font-black text-violet-800 flex items-center gap-1.5' },
@@ -6203,8 +5667,6 @@ function BarcodeScanModal({ open, onClose }) {
           placeholder:'Ketik kode/QR manual (mis. MIAPOS|Es Teh|8000|Minuman)', inputMode:'text' }),
         React.createElement(Button, { variant:'outline', className:'shrink-0', onClick: function() { if (manual.trim()) { onDetect(manual.trim()); setManual(''); } } }, 'Cek')
       ),
-      // v2.10 revisi 2: fallback TEMPES TEKS — kalau QR-nya susah kebaca / males,
-      // teks daftar menu yang sama tinggal ditempel di sini. Jalan kaya QR juga.
       !current && React.createElement('div', { className:'mt-2' },
         React.createElement('button', { onClick: function() { setPasteOpen(!pasteOpen); },
           className:'text-[11px] font-bold text-violet-600 hover:text-violet-800 inline-flex items-center gap-1' },
@@ -6257,7 +5719,7 @@ function ProductsView({ onBack }) {
     React.createElement(Topbar, {
       title:'Produk', subtitle: outletProducts.length + ' menu · ' + outletProducts.filter(p => !p.available).length + ' habis', onBack: onBack,
       rightSlot: React.createElement('div', { className:'flex items-center gap-1.5' },
-        // v2.10: tombol SCAN BARCODE di samping tombol + (sesuai sketsa owner)
+        // tombol SCAN BARCODE di samping tombol +
         React.createElement(Button, { size:'sm', variant:'outline', className:'h-9 w-9 p-0 shrink-0', title:'Scan barcode menu', onClick: () => setScanOpen(true) },
           React.createElement(Icon, { name:'scan-barcode', className:'w-4 h-4' })
         ),
@@ -6328,7 +5790,7 @@ function MoreView({ onNavigate }) {
   const { state } = useAppStore();
   const { settings, orders, employees } = state;
   const outletOrders = orders.filter(o => o.outletId === settings.outletId);
-  const unpaidCount = outletOrders.filter(o => o.paymentStatus === 'UNPAID' && o.status !== 'CANCELLED').length; // v2.26
+  const unpaidCount = outletOrders.filter(o => o.paymentStatus === 'UNPAID' && o.status !== 'CANCELLED').length;
   const activeKitchen = outletOrders.filter(o => ['PENDING','COOKING','READY'].includes(o.status)).length;
   const cashier = employees.find(e => e.id === settings.cashierId);
   const outlet = state.outlets.find(o => o.id === settings.outletId);
@@ -6381,7 +5843,7 @@ function OutletsView({ onBack }) {
   const [filterOutlet, setFilterOutlet] = React.useState('ALL');
   const filteredEmployees = employees.filter(e => filterOutlet === 'ALL' || e.outletId === filterOutlet);
   const stats = outlets.map(o => {
-    // v2.24: pesanan batal tidak dihitung dalam omzet outlet (Owner Zone)
+    // pesanan batal tidak dihitung dalam omzet outlet
     const oOrders = orders.filter(x => x.outletId === o.id && x.paymentStatus === 'PAID' && x.status !== 'CANCELLED');
     return { outlet: o, revenue: oOrders.reduce((s,x) => s+x.total, 0), orderCount: oOrders.length, staffCount: employees.filter(e => e.outletId === o.id).length, activeStaff: employees.filter(e => e.outletId === o.id && e.active).length, productCount: products.filter(p => p.outletId === o.id).length, lowStockCount: materials.filter(m => m.outletId === o.id && m.stock <= m.minStock).length, stockValue: materials.filter(m => m.outletId === o.id).reduce((s,m) => s+m.stock*m.cost, 0) };
   });
@@ -6395,7 +5857,7 @@ function OutletsView({ onBack }) {
       ),
       tab === 'outlets' && React.createElement('div', { className:'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3' },
         outlets.map(o => {
-          const revenue = orders.filter(x => x.outletId === o.id && x.paymentStatus === 'PAID' && x.status !== 'CANCELLED').reduce((s,x) => s+x.total, 0); // v2.24
+          const revenue = orders.filter(x => x.outletId === o.id && x.paymentStatus === 'PAID' && x.status !== 'CANCELLED').reduce((s,x) => s+x.total, 0);
           const staff = employees.filter(e => e.outletId === o.id).length;
           return React.createElement(Card, { key: o.id },
             React.createElement('div', { className:'p-4' },
@@ -6461,7 +5923,7 @@ function OutletsView({ onBack }) {
               React.createElement('div', null,
                 React.createElement('p', { className:'text-sm text-slate-500' }, 'Total Omzet Seluruh Outlet'),
                 React.createElement('p', { className:'text-3xl font-bold' }, formatRupiah(totalRevenue)),
-                React.createElement('p', { className:'text-xs text-slate-500 mt-1' }, outlets.length + ' outlet · ' + orders.filter(o => o.paymentStatus === 'PAID' && o.status !== 'CANCELLED').length + ' transaksi total') // v2.24
+                React.createElement('p', { className:'text-xs text-slate-500 mt-1' }, outlets.length + ' outlet · ' + orders.filter(o => o.paymentStatus === 'PAID' && o.status !== 'CANCELLED').length + ' transaksi total')
               ),
               React.createElement('div', { className:'grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-emerald-500/15 to-cyan-500/15 animate-mp-float' }, React.createElement(Icon, { name:'trending-up', className:'w-7 h-7 text-emerald-600' }))
             )
@@ -6492,7 +5954,6 @@ function OutletsView({ onBack }) {
 console.log('Miapos: Outlets ready');
 
 // ===== SETTINGS: HUB PER FITUR (ketuk untuk membuka layarnya) =====
-// Layar penuh ala APK: sembunyikan bilah status kalau didukung browser/WebView
 function useFullscreenPref() {
   const [on, setOn] = React.useState(function() { try { return localStorage.getItem('miapos-fullscreen') === '1'; } catch(e) { return false; } });
   function enable() {
@@ -6547,10 +6008,7 @@ function HPPToggleRow() {
   );
 }
 
-// ===== v2.9: OWNER ZONE — area khusus owner, diproteksi password =====
-// Isinya: upload gambar QRIS resto + ganti password. Password default: morgvn
-// (disimpan di HP ini saja — ganti dari dalam Owner Zone biar aman).
-// (v2.10 revisi: semua fitur notifikasi DICABUT — permintaan owner.)
+// ===== OWNER ZONE — area khusus owner, diproteksi password =====
 const OWNER_PW_KEY = 'miapos-owner-pw';
 function ownerGetPw() { try { return localStorage.getItem(OWNER_PW_KEY) || 'morgvn'; } catch (e) { return 'morgvn'; } }
 function ownerSetPw(v) { try { localStorage.setItem(OWNER_PW_KEY, v); } catch (e) {} }
@@ -6566,7 +6024,7 @@ function OwnerZoneScreen({ onBack }) {
   const [err, setErr] = React.useState('');
   const [pwLama, setPwLama] = React.useState('');
   const [pwBaru, setPwBaru] = React.useState('');
-  // v2.10: seksi gulung — cuma 1 yang kebuka, biar rapih & gak panjang turun
+  // seksi gulung
   const [sect, setSect] = React.useState('');
   const [qrisBusy, setQrisBusy] = React.useState(false);
   const qrisImg = s.qrisImage || '';
@@ -6584,7 +6042,7 @@ function OwnerZoneScreen({ onBack }) {
     ownerSetPw(pwBaru.trim()); setPwLama(''); setPwBaru('');
     show('Password owner diganti ✅');
   }
-  // v2.10: upload gambar QRIS (dipangkas otomatis biar localStorage aman)
+  // upload gambar QRIS
   function pickQris(e) {
     var f = e.target.files && e.target.files[0];
     if (!f) return;
@@ -6624,7 +6082,7 @@ function OwnerZoneScreen({ onBack }) {
       React.createElement(Icon, { name:'chevron-down', className: cn('w-4 h-4 text-slate-400 shrink-0 transition-transform', sect === _id && 'rotate-180') }));
   }
 
-  // ---- Tampilan terkunci: minta password ----
+  // ----- Tampilan terkunci: minta password -----
   if (!unlocked) {
     return React.createElement('div', { className:'flex flex-col min-h-full' },
       React.createElement(Topbar, { title:'Owner Zone', subtitle: t('Khusus owner — masukkan kata sandi dulu'), onBack: onBack }),
@@ -6647,7 +6105,7 @@ function OwnerZoneScreen({ onBack }) {
     );
   }
 
-  // ---- Terbuka: panel owner — disortir jadi SEKSI GULUNG (klik = layarnya kebuka) ----
+  // ----- Terbuka: panel owner -----
   return React.createElement('div', { className:'flex flex-col min-h-full' },
     React.createElement(Topbar, { title:'Owner Zone', subtitle: t('Khusus owner'), onBack: onBack }),
     React.createElement('main', { className:'flex-1 overflow-y-auto p-2 md:p-4 pb-40 md:pb-6 max-w-2xl mx-auto w-full space-y-3 min-h-0' },
@@ -6689,7 +6147,7 @@ function OwnerZoneScreen({ onBack }) {
   );
 }
 
-// ===== v2.6: PEMILIH TEMA — popup + kartu preview 4 tema (ala setelan dark mode HP) =====
+// ===== PEMILIH TEMA =====
 function ThemePreviewCard({ th, active, onPick }) {
   const dark = !!th.dark;
   const surface = dark ? '#1B1B1B' : '#FFFFFF';
@@ -6740,7 +6198,7 @@ function ThemePickerModal({ open, onClose, current, onPick }) {
   );
 }
 
-// ===== v2.13: PEMILIH BAHASA — Indonesia / English (Pengaturan → Aplikasi → Bahasa) =====
+// ===== PEMILIH BAHASA =====
 function BahasaPickerModal({ open, onClose, current, onPick }) {
   var langs = [
     { key:'id', name:'Indonesia', sub:t('Bahasa utama aplikasi'), emoji:'\uD83C\uDDEE\uD83C\uDDE9' },
@@ -6802,8 +6260,7 @@ function EngineScreen({ onBack }) {
   );
 }
 
-
-// ===== v2.13 AKUN — komponen akun & sinkron antar perangkat =====
+// ===== AKUN — komponen akun & sinkron antar perangkat =====
 function AccountPassInput({ value, onChange, placeholder, hint }) {
   const [vis, setVis] = React.useState(false);
   return React.createElement('div', null,
@@ -6821,7 +6278,7 @@ function AccountAvatar({ name, className }) {
   return React.createElement('div', { className: cn('grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 font-bold text-white', className || 'h-12 w-12 text-base') }, initials);
 }
 
-// v2.14: status sinkron otomatis — reaktif terhadap event 'miapos-sync'
+// status sinkron otomatis
 function useSyncStatus() {
   const [st, setSt] = React.useState(function() { return SyncNet.status(); });
   React.useEffect(function() {
@@ -6835,8 +6292,6 @@ function useSyncStatus() {
 function syncTimeLabel(ms) {
   try { return new Date(ms).toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' }); } catch (e) { return '-'; }
 }
-// v2.15: baris status sinkron di kartu akun (Pengaturan → AKUN) —
-// semua kegagalan kini KELIHATAN + ada sebab & solusinya, gak ada gagal diam.
 function SyncStatusRow() {
   var st = useSyncStatus();
   const { show } = useToast();
@@ -6912,7 +6367,7 @@ function AccountCard({ acc, onAuth, onShowQR, onScan, onEdit, onLogout }) {
         React.createElement(Icon, { name:'history', className:'h-3.5 w-3.5 shrink-0 text-slate-400' }),
         React.createElement('span', { className:'text-slate-500' }, t('Terdaftar') + ': ' + (acc.createdAt ? formatDateTime(acc.createdAt) : '-'))
       ),
-      // v2.14: status sinkron otomatis + tombol sinkron manual
+      // status sinkron otomatis + tombol sinkron manual
       React.createElement(SyncStatusRow, null),
       React.createElement('div', { className:'grid grid-cols-2 gap-2 border-t border-slate-100 p-3' },
         React.createElement(Button, { variant:'outline', size:'sm', className:'gap-1.5', onClick: onEdit },
@@ -6951,12 +6406,9 @@ function AccountAuthModal({ open, onClose, show }) {
   const [pass2, setPass2] = React.useState('');
   const [err, setErr] = React.useState('');
   const [unknown, setUnknown] = React.useState(null);
-  const [checking, setChecking] = React.useState(false); // v2.14: mencari data akun di cloud
+  const [checking, setChecking] = React.useState(false);
   React.useEffect(function() { if (open) { setTab('masuk'); setErr(''); setUnknown(null); setPass(''); setPass2(''); setChecking(false); } }, [open]);
   function cleanPhone(v) { return String(v || '').replace(/[^0-9]/g, ''); }
-  // v2.14: masuk ke akun yang sama di HP lain TANPA scan QR — data akun
-  // otomatis diunduh dari cloud (jika Backup Cloud aktif), digabung dengan
-  // snapshot lokal akun itu bila ada, lalu app dimuat ulang dengan data itu.
   function enterWithCloud(data) {
     var p2 = cleanPhone(phone);
     var passH = hashPass(pass);
@@ -6965,7 +6417,7 @@ function AccountAuthModal({ open, onClose, show }) {
     accRegistrySave(acc2);
     var cur = null;
     try { cur = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (e) {}
-    // gabungkan snapshot lokal akun ini (kalau ada) dengan data cloud — anti hilang
+    // gabungkan snapshot lokal akun ini
     var snap = loadAccSnapshot(p2);
     var merged = SyncNet.mergeStores(snap, data.store || {});
     var settings = Object.assign({}, (cur && cur.settings) || {}, merged.settings || {});
@@ -6980,8 +6432,6 @@ function AccountAuthModal({ open, onClose, show }) {
     if (p.length < 8) { setErr(t('Nomor handphone tidak valid. Contoh: 628987654321.')); return; }
     var passH = hashPass(pass);
     var reg = accRegistry()[p];
-    // 1) Coba cloud dulu (v2.14) — akun yang sama di HP lain otomatis bawa datanya
-    //    v2.15: pass akun yang diketik ikut dikirim → server langsung bisa verifikasi.
     if (ServerBridge.isHttp()) {
       setChecking(true);
       SyncNet.fetchAccount(p, passH).then(function(data) {
@@ -7000,7 +6450,7 @@ function AccountAuthModal({ open, onClose, show }) {
           enterWithCloud(data);
           return;
         }
-        // 2) Tidak ada di cloud (offline / server lama / akun baru) → perilaku lama
+        // 2) Tidak ada di cloud
         setChecking(false);
         if (reg) {
           if (reg.passHash && reg.passHash !== passH) { setErr(t('Kata sandi salah untuk akun ini.')); return; }
@@ -7339,9 +6789,9 @@ function SettingsView({ onBack }) {
   const { show } = useToast();
   const [sub, setSub] = React.useState(null);
   const [temaOpen, setTemaOpen] = React.useState(false);
-  const [bahasaOpen, setBahasaOpen] = React.useState(false); // v2.13: pilih bahasa Indonesia/English
-  const [resetAsk, setResetAsk] = React.useState(false); // v2.12: konfirmasi reset + jeda 5 detik (dulu gak ada, bahaya ke pencet)
-  // v2.13 AKUN: modal akun (masuk/daftar, ubah, QR, pindai, info & pilihan data)
+  const [bahasaOpen, setBahasaOpen] = React.useState(false);
+  const [resetAsk, setResetAsk] = React.useState(false);
+  // AKUN: modal akun
   const [accAuthOpen, setAccAuthOpen] = React.useState(false);
   const [accEditOpen, setAccEditOpen] = React.useState(false);
   const [accQROpen, setAccQROpen] = React.useState(false);
@@ -7377,7 +6827,7 @@ function SettingsView({ onBack }) {
   if (sub === 'produk') return React.createElement(ProductsView, { onBack: function() { setSub(null); } });
   if (sub === 'inventory') return React.createElement(InventoryView, { onBack: function() { setSub(null); } });
   if (sub === 'kitchen') return React.createElement(MenuSalesView, { onBack: function() { setSub(null); } });
-  // v2.14: laporan pembayaran — metode bayar per tanggal (Pengaturan)
+  // laporan pembayaran
   if (sub === 'payrep') return React.createElement(PaymentReportView, { onBack: function() { setSub(null); } });
   if (sub === 'outlets') return React.createElement(OutletsView, { onBack: function() { setSub(null); } });
   if (sub === 'owner') return React.createElement(OwnerZoneScreen, { onBack: function() { setSub(null); } });
@@ -7407,7 +6857,7 @@ function SettingsView({ onBack }) {
   return React.createElement('div', { className:'flex flex-col min-h-full' },
     React.createElement(Topbar, { title: t('Pengaturan'), subtitle: t('Ketuk fitur untuk membuka layarnya') }),
     React.createElement('main', { className:'flex-1 overflow-y-auto p-2 md:p-4 pb-40 md:pb-6 max-w-full space-y-5 min-h-0' },
-      // v2.13 AKUN: kartu akun & sinkron antar perangkat - selalu paling atas
+      // AKUN
       React.createElement('div', { key:'akun-sek' },
         React.createElement('p', { className:'text-[11px] font-bold tracking-wider text-slate-400 uppercase px-1 mb-1.5' }, t('Akun')),
         React.createElement(AccountCard, {
@@ -7481,16 +6931,16 @@ function SettingsView({ onBack }) {
         React.createElement('p', { className:'mt-2' }, t('Data awal bersih: 0 transaksi · menu siap Anda isi sendiri'))
       ),
       React.createElement(ThemePickerModal, { open: temaOpen, onClose: function() { setTemaOpen(false); }, current: settings.theme || 'emerald', onPick: function(k) { setTheme(k); show(t('Tema: ') + (MD_THEMES[k] || MD_THEMES.emerald).name); } }),
-      // v2.13: pilih bahasa aplikasi — Indonesia / English
+      // pilih bahasa aplikasi — Indonesia / English
       React.createElement(BahasaPickerModal, { open: bahasaOpen, onClose: function() { setBahasaOpen(false); }, current: settings.lang || 'id', onPick: function(l) { setLang(l); setBahasaOpen(false); show(t('Bahasa: ') + (l === 'en' ? 'English' : 'Indonesia')); } }),
-      // v2.13 AKUN: modal masuk/daftar, ubah akun, QR, pindai, info & pilihan data
+      // AKUN
       React.createElement(AccountAuthModal, { open: accAuthOpen, onClose: function() { setAccAuthOpen(false); }, show: show }),
       React.createElement(AccountEditModal, { open: accEditOpen, onClose: function() { setAccEditOpen(false); }, acc: acc, show: show }),
       React.createElement(AccountQRModal, { open: accQROpen, onClose: function() { setAccQROpen(false); }, acc: acc }),
       React.createElement(AccountScanModal, { open: accScanOpen, onClose: function() { setAccScanOpen(false); }, onDetected: function(payload) { setAccScanOpen(false); setAccInfo(payload); } }),
       React.createElement(AccountInfoModal, { payload: accInfo, onClose: function() { setAccInfo(null); }, onEnter: enterWithPayload }),
       React.createElement(AccountChoiceModal, { acc: accChoice, onClose: function() { setAccChoice(null); } }),
-      // v2.12: konfirmasi reset data — tombol oke terkunci 5 detik dulu
+      // konfirmasi reset data
       React.createElement(ConfirmResetModal, { open: resetAsk, onClose: function() { setResetAsk(false); }, onConfirm: function() { setResetAsk(false); resetDemo(); show(t('Data direset ke awal')); } })
     )
   );
@@ -7498,7 +6948,7 @@ function SettingsView({ onBack }) {
 
 console.log('Miapos: Settings ready');
 
-// ===== CASHIER MANAGER CARD (Manajemen Kasir dengan edit/hapus/pilih) =====
+// ===== CASHIER MANAGER CARD =====
 function CashierManagerCard() {
   const { state, setCashier, addEmployee, updateEmployee, deleteEmployee } = useAppStore();
   const { settings, employees } = state;
@@ -7629,8 +7079,6 @@ function RestoInfoCard({ onSaved }) {
 
   function resetQueue() {
     if (confirm('Reset nomor antrian ke 1?')) {
-      // v2.20: sekalian tandai tanggal hari ini — biar reset manual gak dianggap
-      // "sudah ganti hari" sama auto-reset besok pagi.
       const next = setRestoInfo({ queueNumber: 1, queueDate: todayStr() });
       setInfo(next);
       setDraft(next);
@@ -7806,11 +7254,6 @@ function PrinterManager() {
 console.log('Miapos: PrinterManager ready');
 
 // ===== SERVER BRIDGE (Python + C++ Native Engine) =====
-// Kalau dibuka lewat server Termux (python main.py), app otomatis
-// deteksi API lokal. Kalau dibuka sebagai HTML murni, semua fitur
-// tetap jalan normal — kartu engine hanya tidak tampil.
-// v2.7: di Vercel ada API CLOUD → backup otomatis tersimpan ke
-// folder backups/ di repo GitHub — TANPA Termux & tanpa jaga server.
 var CloudStore = {
   KEY_NAME: 'miapos-cloud-key',
   getKey: function() { try { return localStorage.getItem(this.KEY_NAME) || ''; } catch (e) { return ''; } },
@@ -7827,9 +7270,6 @@ var ServerBridge = {
       .catch(function() { return null; });
     return this._ping;
   },
-  // v2.23: header auth backup — key backup (kalau diisi) + AUTH AKUN
-  // (x-miapos-acc + x-miapos-acc-pass). Selama sudah login akun, backup
-  // cloud & restore jalan TANPA mengisi password backup apa pun.
   keyHeaders: function() {
     var h = {};
     try {
@@ -7852,7 +7292,7 @@ var ServerBridge = {
     }).then(function(r) { return r.json(); });
   },
   listBackups: function() {
-    // Cloud (Vercel): GET /api/backup · Termux: GET /api/backups
+    // Cloud
     var cloud = fetch('/api/backup', { cache:'no-store', headers: this.keyHeaders() })
       .then(function(r) { return r.json().catch(function() { return null; }); })
       .catch(function() { return null; });
@@ -7860,13 +7300,13 @@ var ServerBridge = {
       .then(function(r) { return r.ok ? r.json() : null; })
       .catch(function() { return null; });
     return cloud.then(function(c) {
-      // jawaban cloud dipakai walau error key (supaya app bisa bilang "PASSWORD SALAH")
+      // jawaban cloud dipakai walau error key
       if (c && (c.ok || c.error)) return c;
       return lokal;
     });
   },
   readBackup: function(file) {
-    // Cloud: baca via API · Termux: file statis /backups/<nama>
+    // Cloud
     return fetch('/api/backup?file=' + encodeURIComponent(file), { cache:'no-store', headers: this.keyHeaders() })
       .then(function(r) {
         if (r.ok) return r.json();
@@ -7881,13 +7321,7 @@ var ServerBridge = {
   }
 };
 
-// ===== KARTU BACKUP CLOUD + MESIN LOKAL (Settings, v2.7) =====
-// 3 mode otomatis (tanpa setelan apa pun):
-//   CLOUD      -> dibuka lewat Vercel: backup otomatis ke folder backups/
-//                 di repo GitHub, bisa dipulihkan dari HP mana pun.
-//   TERMUX     -> dibuka lewat python main.py: backup ke HP + C++ native.
-//   STANDALONE -> dibuka sebagai file HTML: app tetap jalan penuh,
-//                 data aman tersimpan di HP (Termux hanya opsional).
+// ===== KARTU BACKUP CLOUD + MESIN LOKAL (Settings, ) =====
 function EngineCard() {
   const { state } = useAppStore();
   const { show } = useToast();
@@ -7903,7 +7337,6 @@ function EngineCard() {
   });
   const modeCloud = checked && info && info.engine === 'cloud';
   const modeLocal = checked && info && info.engine !== 'cloud';
-  // v2.23: login akun = backup cloud langsung AKTIF tanpa password
   const accAuthed = !!(state.account && state.account.phone && state.account.passHash);
   const authed = hasKey || accAuthed;
   const cloudReady = modeCloud && authed && keyErr !== 'KEY_SALAH';
@@ -7932,8 +7365,6 @@ function EngineCard() {
       if (b && b.ok) {
         setHasKey(true); setKeyErr(''); setKeyInput(''); setBackups(b.backups || []);
         show('✅ Backup cloud aktif — otomatis jalan sendiri');
-        // v2.15: begitu password kepasang, langsung nyalakan mesin sinkron —
-        // data akun yang udah ada (menu, pesanan) naik ke cloud tanpa nunggu.
         try {
           SyncNet.checkCap().then(function () {
             var stt = null;
@@ -8000,7 +7431,7 @@ function EngineCard() {
       modeCloud ? 'Backup otomatis ke repo GitHub (folder backups/) — cukup LOGIN akun, TANPA password. Tanpa Termux, tanpa menjaga server.'
         : (modeLocal ? 'Python server + C++ native analytics yang berjalan di HP Anda sendiri (via Termux).'
           : 'Aplikasi berjalan 100% offline — semua data tersimpan aman di HP Anda.')),
-    // ---- CLOUD: panel setup (belum isi password / password salah) ----
+    // ----- CLOUD: panel setup (belum isi password / password salah) -----
     modeCloud && !cloudReady ? React.createElement('div', { className:'rounded-lg border p-3 mb-3 ' + (keyErr === 'KEY_SALAH' ? 'bg-red-50 border-red-200' : 'bg-amber-50 border-amber-200') },
       React.createElement('p', { className:'text-[11px] font-bold mb-1 ' + (keyErr === 'KEY_SALAH' ? 'text-red-700' : 'text-amber-700') },
         keyErr === 'KEY_SALAH' ? 'PASSWORD SALAH' : 'AKTIFKAN BACKUP CLOUD'),
@@ -8015,7 +7446,7 @@ function EngineCard() {
         React.createElement(Button, { disabled: busy, onClick: saveKey, className:'shrink-0' }, busy ? 'Cek...' : 'Aktifkan')
       )
     ) : null,
-    // ---- CLOUD: aktif ----
+    // ----- CLOUD: aktif -----
     cloudReady ? React.createElement('div', { className:'grid grid-cols-2 gap-2 mb-3' },
       React.createElement('div', { className:'rounded-lg border p-2.5' },
         React.createElement('p', { className:'text-[10px] text-slate-500 font-medium' }, 'BACKUP TERAKHIR'),
@@ -8032,7 +7463,7 @@ function EngineCard() {
       React.createElement(Button, { variant:'outline', className:'flex-1 gap-2', disabled: busy, onClick: refreshList },
         React.createElement(Icon, { name:'refresh-cw', className:'w-4 h-4' }), 'Refresh')
     ) : null,
-    // ---- TERMUX: info server python + C++ ----
+    // ----- TERMUX: info server python + C++ -----
     modeLocal ? React.createElement('div', { className:'grid grid-cols-2 gap-2 mb-3' },
       React.createElement('div', { className:'rounded-lg border p-2.5' },
         React.createElement('p', { className:'text-[10px] text-slate-500 font-medium' }, 'PYTHON SERVER'),
@@ -8044,7 +7475,7 @@ function EngineCard() {
           info.cppEngine ? '⚡ Native aktif' : 'Mode fallback')
       )
     ) : null,
-    // ---- DAFTAR BACKUP (cloud & termux) ----
+    // ----- DAFTAR BACKUP (cloud & termux) -----
     (cloudReady || modeLocal) && backups !== null ? React.createElement('div', { className:'rounded-lg bg-slate-50 border p-3' },
       React.createElement('p', { className:'text-[11px] font-bold text-slate-600 mb-1.5' }, 'BACKUP TERSIMPAN (' + backups.length + ')'),
       backups.length === 0
@@ -8065,7 +7496,7 @@ function EngineCard() {
             })
           )
     ) : null,
-    // ---- STANDALONE (file HTML biasa) ----
+    // ----- STANDALONE (file HTML biasa) -----
     checked && !info ? React.createElement('div', { className:'rounded-lg bg-amber-50 border border-amber-200 p-3' },
       React.createElement('p', { className:'text-[11px] text-amber-700 mb-2' },
         'Anda membuka aplikasi sebagai file HTML biasa. Tenang — SEMUA fitur tetap berjalan dan data tersimpan aman di HP (100% offline, tanpa server).'),
@@ -8208,10 +7639,7 @@ function SplashScreen({ fadeOut }) {
   );
 }
 
-// ===== v2.29 POP UP PEMBARUAN (GitHub Releases) =====
-// Rilis baru terdeteksi -> pop up di tengah layar ngajak unduh APK baru.
-// [Unduh Pembaruan] langsung buka file .apk (browser Android mengunduh lalu
-// menawarkan pasang). Data lokal & akun TIDAK tersentuh sama sekali.
+// ===== POP UP PEMBARUAN (GitHub Releases) =====
 const UpdatePopup = ({ info, onLater, onDownload }) => {
   var apkUrl = info.apkUrl || info.htmlUrl || '';
   return React.createElement(Modal, { open: true, onClose: onLater, className:'sm:max-w-md' },
@@ -8243,9 +7671,6 @@ function App() {
   const [mounted, setMounted] = React.useState(false);
   const [toast, setToast] = React.useState(null);
   var { state } = useAppStore();
-  // v2.29: PEMBARUAN OTOMATIS — cek rilis baru di GitHub Releases 8 detik
-  // setelah app dibuka + tiap 6 jam + saat kembali online. Versi yang sudah
-  // ditutup pengguna ("Nanti") tidak muncul lagi sampai ada versi lain.
   const [updateInfo, setUpdateInfo] = React.useState(null);
   React.useEffect(function () {
     var dismissed = '';
@@ -8271,15 +7696,10 @@ function App() {
   function unduhUpdate() {
     var info = updateInfo || {};
     var url = info.apkUrl || info.htmlUrl || '';
-    // v2.30: fallback — kalau pop-up browser diblokir (khas WebView APK),
-    // alihkan tab langsung ke URL APK supaya unduhan tetap jalan.
     try {
       if (url) { var w = window.open(url, '_blank'); if (!w) location.href = url; }
     } catch (e) { try { if (url) location.href = url; } catch (e2) {} }
   }
-  // v2.19: TOMBOL BACK NAVIGASI HP — router popstate global (SATU listener saja).
-  // Urutan penanganan: entri riwayat buatan sendiri (suppress) → tutup modal
-  // teratas → kembali dari daftar pesanan ke Dashboard → guard keluar aplikasi.
   var activeRef = React.useRef('dashboard');
   activeRef.current = active;
   var toastRef = React.useRef(null);
@@ -8292,12 +7712,7 @@ function App() {
       if (MIA_NAV.modalClose) { MIA_NAV.modalClose(); return; }   // back = tutup modal (detail pesanan, dialog bayar)
       if (MIA_NAV.ordersBack) { MIA_NAV.ordersBack(); return; }   // back di daftar pesanan = ke Dashboard
       var st = e.state || {};
-      // v2.29: state yang bukan buatan app (null saat back ganda cepat /
-      // WebView di-restore, atau state lama) diperlakukan sama kaya 'base' —
-      // dulu kondisi ini lolos tanpa ditangani, stack jadi kosong dan back
-      // berikutnya langsung menutup aplikasi ke home HP.
       if (!st.mia || st.mia === 'base') {
-        // Di Dashboard: back pertama = pengingat, back kedua (≤2,5 dtk) = keluar
         var now = Date.now();
         if (now - lastBackAt < 2500) { try { history.back(); } catch (err) {} return; }
         lastBackAt = now;
@@ -8308,7 +7723,6 @@ function App() {
     window.addEventListener('popstate', onPop);
     return function() { window.removeEventListener('popstate', onPop); };
   }, []);
-  // v2.19: kembali ke Dashboard dari layar lain? pastikan ada entri guard di atas dasar
   React.useEffect(function() {
     if (active === 'dashboard') {
       try { if (history.state && history.state.mia === 'base') history.pushState({ mia: 'exit-guard' }, ''); } catch (e) {}
@@ -8317,7 +7731,7 @@ function App() {
   React.useEffect(() => {
     Promise.resolve().then(() => setMounted(true));
   }, []);
-  // Layar penuh otomatis kalau pref aktif (PWA/WebView; Chrome biasa butuh gestur via toggle Pengaturan)
+  // Layar penuh otomatis kalau pref aktif
   React.useEffect(function() {
     try {
       if (localStorage.getItem('miapos-fullscreen') === '1') {
@@ -8327,7 +7741,6 @@ function App() {
       }
     } catch (e) {}
   }, []);
-  // Sinkron class html.is-fs saat fullscreen masuk/keluar → header turun aman dari punch-hole kamera
   React.useEffect(function() {
     var sync = function() {
       try { document.documentElement.classList.toggle('is-fs', !!(document.fullscreenElement || document.webkitFullscreenElement)); } catch (e) {}
@@ -8347,11 +7760,8 @@ function App() {
     var t2 = setTimeout(function() { setLoading(false); }, 2500);
     return function() { clearTimeout(t1); clearTimeout(t2); };
   }, []);
-  // v2.6 THEME ENGINE: class html.theme-* + warna bilah status/notif ikut tema aktif.
-  // Tema terang = putih tulang (#f8fafc) nyatu sama header putih (habis masalah blend
-  // ijo di header); Charcoal = #121212 gelap total. Splash tetap gelap (#020617).
   var themeKey = (state.settings && state.settings.theme) || 'emerald';
-  APP_LANG = (state.settings && state.settings.lang) || 'id'; // v2.13: bahasa aktif untuk t() — di-set tiap render sebelum children
+  APP_LANG = (state.settings && state.settings.lang) || 'id';
   React.useEffect(function() {
     var el = document.documentElement;
     el.classList.toggle('theme-emerald', themeKey === 'emerald');
@@ -8367,7 +7777,7 @@ function App() {
     meta.setAttribute('content', loading ? '#020617' : t.bar);
   }, [loading, themeKey]);
   var toastApi = React.useMemo(function() { return { show: function(msg, type) { setToast({ msg: msg, type: type || 'success', id: Date.now() }); } }; }, []);
-  toastRef.current = toastApi; // v2.19: dipakai router popstate (guard keluar aplikasi)
+  toastRef.current = toastApi;
   if (loading || !mounted) return React.createElement(SplashScreen, { fadeOut: fadeOut });
   var goMore = function() { setActive('more'); };
   return React.createElement(ToastCtx.Provider, { value: toastApi },
@@ -8387,9 +7797,8 @@ function App() {
       )
     ),
     toast && React.createElement(Toast, { key: toast.id, message: toast.msg, type: toast.type, onClose: () => setToast(null) }),
-    // v2.16: popup hasil cetak (berhasil/gagal) — terpasang global, siap kapan pun
+    // popup hasil cetak (berhasil/gagal)
     React.createElement(PrintStatusModal, null),
-    // v2.29: pop up pembaruan (GitHub Releases) — global, paling atas
     updateInfo && React.createElement(UpdatePopup, { info: updateInfo, onLater: dismissUpdate, onDownload: unduhUpdate })
   );
 }
@@ -8402,9 +7811,7 @@ console.log('Miapos: App rendered');
 
 <script>
 /* ===== MIAPOS AUTO-UPDATE (Service Worker) =====
-   - Aktif hanya di https (Vercel) / localhost: tiap aplikasi dibuka, versi terbaru otomatis diambil.
-   - file:// (Termux/offline) otomatis dilewati → tetap 100% offline, tanpa error.
-   - Ada versi baru? Aplikasi reload sendiri. Cukup timpa file di GitHub → semua pengguna ke-update. */
+   Aktif di https/localhost; file:// dilewati. Versi baru = reload sendiri. */
 (function () {
   if (!('serviceWorker' in navigator)) return;
   var ok = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
@@ -8416,8 +7823,6 @@ console.log('Miapos: App rendered');
     try { window.location.reload(); } catch (e) {}
   });
   window.addEventListener('load', function () {
-    // v2.9: sekalian daftarkan Background Sync + Periodic Sync (checklist PWABuilder).
-    // Semua dibungkus try/catch — browser yang gak dukung tetap aman, app tetap jalan.
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
       try { if (reg.sync && reg.sync.register) reg.sync.register('miapos-sync').catch(function () {}); } catch (e) {}
       try {
