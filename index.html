@@ -546,6 +546,10 @@ var I18N_EN = {
     'Data awal bersih: 0 transaksi · menu siap Anda isi sendiri':'Clean start: 0 transactions · fill in your own menu', 'Data direset ke awal':'Data has been reset',
     'Dibayar':'Paid', 'Dine In':'Dine In',
     'Diskon':'Discount', 'Diskon (opsional)':'Discount (optional)', 'Emerald & Slate':'Emerald & Slate',
+    'Pembaruan Baru Tersedia':'Update Available', 'Unduh Pembaruan':'Download Update', 'Lihat Rilis':'View Release', 'Nanti':'Later',
+    'Versi yang terpasang':'Installed version',
+    'Buka file APK yang terunduh lalu pilih Install untuk memasang versi baru.':'Open the downloaded APK file and choose Install to install the new version.',
+    'Data & akun kamu tetap aman — pembaruan tidak menghapus data usaha.':'Your data & account stay safe — updating never wipes business data.',
     'Fokus & kesuksesan transaksi':'Focus & transaction success', 'Gagal print: ':'Print failed: ',
     'Ganti header nota + sambung printer kasir & dapur':'Change receipt header + connect cashier & kitchen printers', 'Hangat, ramah & penuh semangat':'Warm, friendly & energetic',
     'Hanya menu tambahan':'Additions only', 'Hapus Semua Data Lokal':'Delete All Local Data',
@@ -804,6 +808,23 @@ const formatNumber = (n, d=0) => n.toLocaleString('id-ID', { minimumFractionDigi
 const formatTime = (iso) => new Date(iso).toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
 const formatDate = (iso) => new Date(iso).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' });
 const formatDateTime = (iso) => new Date(iso).toLocaleString('id-ID', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+
+// ===== v2.29 FIX KUNCI TANGGAL LOKAL — akar bug "reset sendiri" =====
+// Dulu rollover, daftar pesanan "Hari ini", Riwayat & Laporan mengambil
+// tanggalnya dari bentuk ISO UTC (10 huruf pertama). Di Indonesia (UTC+7)
+// pergantian hari kehitung jam 07:00 pagi: pesanan dibuat 00:00-06:59 WIB
+// dianggap KEMARIN -> begitu jam 07:00 (atau cek tiap 30 detik) langsung
+// kearsip, dan di Riwayat (tanggal kalender HP) nyasar ke tanggal kemarin —
+// kasir lihatnya pesanan hilang padahal belum ganti hari. Kunci tanggal
+// sekarang pakai waktu LOKAL HP: rollover benar-benar tengah malam lokal &
+// tanggal konsisten di daftar, Riwayat, dan semua Laporan.
+function dayKeyOf(v) {
+  var d = (v instanceof Date) ? v : new Date(v || Date.now());
+  if (isNaN(d.getTime())) return '';
+  var mo = d.getMonth() + 1, dy = d.getDate();
+  return d.getFullYear() + '-' + (mo < 10 ? '0' + mo : '') + mo + '-' + (dy < 10 ? '0' + dy : '') + dy;
+}
+function todayKey() { return dayKeyOf(new Date()); }
 const timeAgo = (iso) => {
   const diff = Date.now() - new Date(iso).getTime();
   const min = Math.floor(diff/60000);
@@ -895,6 +916,84 @@ function generateSeed() {
 // ===== STORE (Context API based) =====
 const STORAGE_KEY = 'miapos-store-v4';
 const LEGACY_STORAGE_KEY = 'miapos-store-v3';
+
+// ===== v2.29 PEMBARUAN OTOMATIS + SERVER SINKRON (APK) =====
+// - MIAPOS_VERSION  : versi app saat ini (dipakai pembanding rilis GitHub).
+// - MIA_RELEASE_REPO: repo GitHub tempat rilis APK (tag + asset .apk). Kalau
+//   app dibuka lewat <user>.github.io/<repo>, repo ke-detect otomatis.
+// - MIA_SERVER_URL  : alamat server sinkron (main.py / Vercel). Kosong = pakai
+//   path relatif /api/... (hosting web biasa). Di APK Android otomatis diisi
+//   ke server Vercel (v2.30) karena origin https://localhost gak punya
+//   server /api sendiri.
+var MIAPOS_VERSION = '2.30';
+var MIA_RELEASE_REPO = 'miamorgvn/Miapos';
+var MIA_SERVER_URL = '';
+// v2.30: deteksi APK (Capacitor) -> arahkan sync/backup ke server Vercel.
+// Hosting web biasa (Vercel/Termux main.py) tetap pakai path relatif.
+(function () {
+  try {
+    var proto = String(location.protocol || '');
+    var host = String(location.hostname || '');
+    var isApk = (proto === 'capacitor:' || proto === 'ionic:' ||
+      (proto === 'https:' && (host === 'localhost' || host === '127.0.0.1')));
+    if (isApk) MIA_SERVER_URL = 'https://miaposv2.vercel.app';
+  } catch (e) {}
+})();
+function miaReleaseRepo() {
+  try {
+    if (location.hostname.indexOf('.github.io') !== -1) {
+      var seg = location.pathname.split('/').filter(Boolean);
+      if (seg.length > 0) return location.hostname.split('.')[0] + '/' + seg[0];
+    }
+  } catch (e) {}
+  return MIA_RELEASE_REPO;
+}
+function miaVerTuple(v) {
+  var s = String(v || '').toLowerCase().replace(/^v/, '').trim();
+  var m = s.match(/\d+(\.\d+){0,3}/);
+  if (!m) return [0, 0, 0];
+  return m[0].split('.').map(function (x) { return parseInt(x, 10) || 0; }).concat([0, 0, 0]).slice(0, 3);
+}
+function miaVerNewer(remote, local) {
+  var a = miaVerTuple(remote), b = miaVerTuple(local);
+  for (var i = 0; i < 3; i++) { if (a[i] !== b[i]) return a[i] > b[i]; }
+  return false;
+}
+function miaCheckUpdate() {
+  return fetch('https://api.github.com/repos/' + miaReleaseRepo() + '/releases/latest', {
+    cache: 'no-store', headers: { 'Accept': 'application/vnd.github+json' }
+  }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    .then(function (j) {
+      if (!j || !j.tag_name) return null;
+      if (!miaVerNewer(j.tag_name, MIAPOS_VERSION)) return null;
+      var apk = '', anyAsset = '';
+      (j.assets || []).forEach(function (a) {
+        var nm = String(a.name || '').toLowerCase();
+        if (nm.slice(-4) === '.apk') apk = apk || (a.browser_download_url || '');
+        if (!anyAsset) anyAsset = a.browser_download_url || '';
+      });
+      return {
+        version: String(j.tag_name || '').replace(/^v/i, ''),
+        notes: String(j.body || '').slice(0, 600),
+        apkUrl: apk || anyAsset || '',
+        htmlUrl: j.html_url || ''
+      };
+    });
+}
+// v2.29: bungkus global fetch — semua panggilan '/api/...' otomatis diarahkan
+// ke MIA_SERVER_URL kalau diisi (butuh di APK). Kalau kosong: perilaku sama
+// persis kaya dulu, nol perubahan.
+(function () {
+  var _fetch = window.fetch;
+  window.fetch = function (input, init) {
+    try {
+      if (typeof input === 'string' && input.charAt(0) === '/' && MIA_SERVER_URL) {
+        input = MIA_SERVER_URL.replace(/\/+$/, '') + input;
+      }
+    } catch (e) {}
+    return _fetch.call(window, input, init);
+  };
+})();
 
 // ===== v2.13 AKUN & SINKRON ANTAR PERANGKAT =====
 // Satu akun (nomor HP + kata sandi) dapat dipakai di beberapa HP. Data usaha
@@ -1332,11 +1431,15 @@ const useAppStore = () => React.useContext(AppContext);
 // Rollover otomatis: pesanan yang bukan hari ini dipindah ke archivedOrders.
 // Dipanggil saat load + tiap 30 detik + saat tab kembali aktif, jadi pesanan
 // kemarin otomatis "hilang" dari daftar aktif tanpa perlu buka-tutup app.
+// v2.29: "hari ini" sekarang pakai tanggal LOKAL (dayKeyOf) — bukan UTC —
+// jadi pergantian hari pas tengah malam WIB, bukan jam 07:00 pagi.
 function applyRollover(state) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
   if (state.lastArchiveDate === today) return state;
-  const stillToday = state.orders.filter(o => (o.createdAt || '').slice(0, 10) === today);
-  const toArchive = state.orders.filter(o => (o.createdAt || '').slice(0, 10) !== today);
+  const stillToday = state.orders.filter(o => dayKeyOf(o.createdAt) === today);
+  const toArchive = state.orders.filter(o => dayKeyOf(o.createdAt) !== today);
+  // Pesanan tanpa tanggal (data korup) JANGAN diarsip: biarkan tetap aktif
+  // supaya tidak ada pesanan yang menghilang tanpa jejak.
   const next = { ...state, orders: stillToday, lastArchiveDate: today };
   if (toArchive.length > 0) {
     next.archivedOrders = [...(state.archivedOrders || []), ...toArchive];
@@ -1471,7 +1574,7 @@ function AppProvider({ children }) {
   // Rollover LIVE: cek pergantian hari tiap 30 detik + saat tab kembali aktif
   React.useEffect(() => {
     function checkDay() {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = todayKey();
       setState(s => s.lastArchiveDate === today ? s : applyRollover(s));
     }
     var iv = setInterval(checkDay, 30000);
@@ -2222,7 +2325,7 @@ function Sidebar({ active, onChange }) {
         ),
         React.createElement('div', null,
           React.createElement('span', { className:'text-sm font-bold text-white' }, 'Miapos'),
-          React.createElement('p', { className:'text-[10px] text-slate-400' }, 'F&B Suite v2.28')
+          React.createElement('p', { className:'text-[10px] text-slate-400' }, 'F&B Suite v2.30')
         )
       ),
       NAV.map(item => React.createElement(React.Fragment, { key: item.key },
@@ -2549,8 +2652,8 @@ function DashboardView({ onNavigate }) {
   const outletProducts = products.filter(p => p.outletId === settings.outletId);
   const outletMaterials = materials.filter(m => m.outletId === settings.outletId);
   const outletEmployees = employees.filter(e => e.outletId === settings.outletId || (!e.outletId && e.role === 'OWNER'));
-  const today = new Date().toISOString().slice(0,10);
-  const todayOrders = outletOrders.filter(o => o.createdAt.slice(0,10) === today);
+  const today = todayKey();
+  const todayOrders = outletOrders.filter(o => dayKeyOf(o.createdAt) === today);
   const todayRevenue = todayOrders.reduce((s,o) => s+orderTotalOf(o), 0);
   const activeOrders = orders.filter(o => o.outletId === settings.outletId && ['PENDING','COOKING','READY'].includes(o.status));
   const lowStock = outletMaterials.filter(m => m.stock <= m.minStock * 1.5);
@@ -2559,8 +2662,8 @@ function DashboardView({ onNavigate }) {
   const revenueTrend = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date(); d.setDate(d.getDate() - i);
-    const ds = d.toISOString().slice(0,10);
-    const dayOrders = outletOrders.filter(o => o.createdAt.slice(0,10) === ds);
+    const ds = dayKeyOf(d);
+    const dayOrders = outletOrders.filter(o => dayKeyOf(o.createdAt) === ds);
     revenueTrend.push({ day: d.toLocaleDateString('id-ID', { weekday:'short', day:'numeric' }), revenue: dayOrders.reduce((s,o)=>s+orderTotalOf(o),0), orders: dayOrders.length });
   }
   const sellerMap = new Map();
@@ -4090,8 +4193,8 @@ function OrdersView({ onNavigate, onBack }) {
   const { settings, orders } = state;
   // Rollover 24 jam: daftar ini HANYA pesanan hari ini. Pesanan kemarin otomatis
   // diarsipkan (applyRollover) — lihat kembali lewat Laporan > Riwayat per tanggal.
-  const today = new Date().toISOString().slice(0, 10);
-  const outletOrders = orders.filter(o => o.outletId === settings.outletId && (o.createdAt || '').slice(0, 10) === today);
+  const today = todayKey();
+  const outletOrders = orders.filter(o => o.outletId === settings.outletId && dayKeyOf(o.createdAt) === today);
   const [filter, setFilter] = React.useState('all'); // all | unpaid | paid
   const [search, setSearch] = React.useState('');
   const [selectedOrder, setSelectedOrder] = React.useState(null);
@@ -4843,10 +4946,10 @@ console.log('Miapos: Orders ready');
 function MenuSalesView({ onBack }) {
   const { state } = useAppStore();
   const { settings, orders } = state;
-  const today = new Date().toISOString().slice(0,10);
+  const today = todayKey();
   const yesterday = (function() {
     var d = new Date(today + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 1);
-    return d.toISOString().slice(0, 10);
+    return dayKeyOf(d);
   })();
   const [selectedDate, setSelectedDate] = React.useState(today);
   // v2.10: pesanan yang udah diarsip ikut dihitung — biar tanggal kemarin,
@@ -4856,7 +4959,7 @@ function MenuSalesView({ onBack }) {
     // v2.24: pesanan batal tidak dihitung dalam laporan menu
     return all.filter(o => o.outletId === settings.outletId && o.paymentStatus === 'PAID' && o.status !== 'CANCELLED');
   }, [orders, state.archivedOrders, settings.outletId]);
-  const paidSel = allPaid.filter(o => (o.createdAt || '').slice(0, 10) === selectedDate);
+  const paidSel = allPaid.filter(o => dayKeyOf(o.createdAt) === selectedDate);
   const map = new Map();
   paidSel.forEach(o => (o.items || []).forEach(it => {
     const cur = map.get(it.productId) || { name: it.productName, qty: 0, revenue: 0 };
@@ -4871,7 +4974,7 @@ function MenuSalesView({ onBack }) {
   function shiftDate(delta) {
     var d = new Date(selectedDate + 'T00:00:00Z');
     d.setUTCDate(d.getUTCDate() + delta);
-    var ds = d.toISOString().slice(0, 10);
+    var ds = dayKeyOf(d);
     if (ds > today) ds = today;
     setSelectedDate(ds);
   }
@@ -4956,10 +5059,10 @@ console.log('Miapos: Laporan Menu siap');
 function PaymentReportView({ onBack }) {
   const { state } = useAppStore();
   const { settings } = state;
-  const today = new Date().toISOString().slice(0,10);
+  const today = todayKey();
   const yesterday = (function() {
     var d = new Date(today + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 1);
-    return d.toISOString().slice(0, 10);
+    return dayKeyOf(d);
   })();
   const [selectedDate, setSelectedDate] = React.useState(today);
   // Semua pesanan lunas (aktif + arsip) milik outlet aktif — arsip dibikin
@@ -4978,7 +5081,7 @@ function PaymentReportView({ onBack }) {
   const paidSel = React.useMemo(function() {
     var qn = function(o) { var n = Number(o.queueNumber); return isFinite(n) && n > 0 ? n : (Number(o.number) || 0); };
     return allPaid
-      .filter(o => ((o.paidAt || o.createdAt) || '').slice(0, 10) === selectedDate)
+      .filter(o => dayKeyOf(o.paidAt || o.createdAt) === selectedDate)
       .sort(function(a, b) {
         var d = qn(a) - qn(b);
         if (d !== 0) return d;
@@ -5006,7 +5109,7 @@ function PaymentReportView({ onBack }) {
   function shiftDate(delta) {
     var d = new Date(selectedDate + 'T00:00:00Z');
     d.setUTCDate(d.getUTCDate() + delta);
-    var ds = d.toISOString().slice(0, 10);
+    var ds = dayKeyOf(d);
     if (ds > today) ds = today;
     setSelectedDate(ds);
   }
@@ -5350,7 +5453,7 @@ function ReportsView({ onBack }) {
   const outletOrders = outletOrdersAll.filter(o => o.paymentStatus === 'PAID' && o.status !== 'CANCELLED');
   const outletProducts = products.filter(p => p.outletId === settings.outletId);
   const outlet = state.outlets.find(o => o.id === settings.outletId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
   const [mode, setMode] = React.useState('day'); // day | 7d | 30d
   const [selectedDate, setSelectedDate] = React.useState(today);
   const [tab, setTab] = React.useState('overview');
@@ -5358,7 +5461,7 @@ function ReportsView({ onBack }) {
 
   // Statistik sesuai mode (hanya pesanan lunas)
   const filtered = React.useMemo(() => {
-    if (mode === 'day') return outletOrders.filter(o => (o.createdAt || '').slice(0, 10) === selectedDate);
+    if (mode === 'day') return outletOrders.filter(o => dayKeyOf(o.createdAt) === selectedDate);
     const now = new Date(); let since = new Date();
     if (mode === '7d') since.setDate(now.getDate() - 7);
     else if (mode === '30d') since.setDate(now.getDate() - 30);
@@ -5369,7 +5472,7 @@ function ReportsView({ onBack }) {
   const dayAllOrders = React.useMemo(() => {
     if (mode !== 'day') return [];
     const all = [...outletOrdersAll, ...(state.archivedOrders || []).filter(o => o.outletId === settings.outletId)];
-    return all.filter(o => (o.createdAt || '').slice(0, 10) === selectedDate).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return all.filter(o => dayKeyOf(o.createdAt) === selectedDate).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [outletOrdersAll, mode, selectedDate, state.archivedOrders, settings.outletId]);
 
   const totalRevenue = filtered.reduce((s,o) => s+orderTotalOf(o), 0);
@@ -5387,7 +5490,7 @@ function ReportsView({ onBack }) {
   // Daily revenue (untuk grafik analisis)
   const dailyMap = new Map();
   filtered.forEach(o => {
-    const day = o.createdAt.slice(0,10);
+    const day = dayKeyOf(o.createdAt);
     const cur = dailyMap.get(day) || { revenue: 0, cost: 0 };
     cur.revenue += orderTotalOf(o); cur.cost += o.items.reduce((s,it) => { const p = outletProducts.find(x => x.id === it.productId); return s + (p?.cost || 0) * it.quantity; }, 0);
     dailyMap.set(day, cur);
@@ -5415,7 +5518,7 @@ function ReportsView({ onBack }) {
   function shiftDate(delta) {
     var d = new Date(selectedDate + 'T00:00:00Z');
     d.setUTCDate(d.getUTCDate() + delta);
-    var ds = d.toISOString().slice(0, 10);
+    var ds = dayKeyOf(d);
     if (ds > today) ds = today;
     setSelectedDate(ds);
   }
@@ -5651,14 +5754,14 @@ function ReportsView({ onBack }) {
 // ===== RIWAYAT PESANAN TAB (lihat pesanan tanggal berapapun, termasuk archived) =====
 function RiwayatPesananTab({ state }) {
   const { orders, archivedOrders = [], settings } = state;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
   const [selectedDate, setSelectedDate] = React.useState(today);
   const [selectedOrder, setSelectedOrder] = React.useState(null);
 
   // Gabungkan orders aktif + archived
   const allOrders = [...orders, ...archivedOrders];
   const dayOrders = allOrders
-    .filter(o => o.outletId === settings.outletId && o.createdAt.slice(0, 10) === selectedDate)
+    .filter(o => o.outletId === settings.outletId && dayKeyOf(o.createdAt) === selectedDate)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   const dayRevenue = dayOrders.filter(o => o.paymentStatus === 'PAID' && o.status !== 'CANCELLED').reduce((s, o) => s + orderTotalOf(o), 0); // v2.24: batal tidak dihitung
@@ -7373,7 +7476,7 @@ function SettingsView({ onBack }) {
         )
       ),
       React.createElement('div', { className:'rounded-2xl bg-white border p-4 text-center text-xs text-slate-500 shadow-sm' },
-        React.createElement('p', { className:'font-semibold text-slate-900' }, 'Miapos F&B Suite v2.28 · Python + C++ Engine'),
+        React.createElement('p', { className:'font-semibold text-slate-900' }, 'Miapos F&B Suite v2.30 · Python + C++ Engine'),
         React.createElement('p', { className:'mt-1' }, t('Sistem manajemen restoran terintegrasi (POS, KDS, Inventory, Reports, Multi-Outlet)')),
         React.createElement('p', { className:'mt-2' }, t('Data awal bersih: 0 transaksi · menu siap Anda isi sendiri'))
       ),
@@ -7984,10 +8087,10 @@ function CppInsightCard({ orders }) {
       var days = [];
       for (var i = 13; i >= 0; i--) {
         var d = new Date(); d.setDate(d.getDate() - i);
-        var ds = d.toISOString().slice(0, 10);
+        var ds = dayKeyOf(d);
         var sum = 0;
         for (var j = 0; j < orders.length; j++) {
-          if (orders[j].createdAt.slice(0, 10) === ds) sum += orders[j].total;
+          if (dayKeyOf(orders[j].createdAt) === ds) sum += orders[j].total;
         }
         days.push({ ts: Math.floor(d.getTime() / 1000), amount: sum });
       }
@@ -8105,12 +8208,75 @@ function SplashScreen({ fadeOut }) {
   );
 }
 
+// ===== v2.29 POP UP PEMBARUAN (GitHub Releases) =====
+// Rilis baru terdeteksi -> pop up di tengah layar ngajak unduh APK baru.
+// [Unduh Pembaruan] langsung buka file .apk (browser Android mengunduh lalu
+// menawarkan pasang). Data lokal & akun TIDAK tersentuh sama sekali.
+const UpdatePopup = ({ info, onLater, onDownload }) => {
+  var apkUrl = info.apkUrl || info.htmlUrl || '';
+  return React.createElement(Modal, { open: true, onClose: onLater, className:'sm:max-w-md' },
+    React.createElement('div', { className:'p-6 text-center' },
+      React.createElement('div', { className:'mx-auto w-14 h-14 rounded-2xl bg-emerald-100 flex items-center justify-center mb-3' },
+        React.createElement(Icon, { name:'download', className:'w-7 h-7 text-emerald-600' })),
+      React.createElement('h2', { className:'text-lg font-bold' }, t('Pembaruan Baru Tersedia')),
+      React.createElement('div', { className:'flex items-center justify-center gap-2 mt-2 text-sm' },
+        React.createElement('span', { className:'px-2.5 py-1 rounded-full bg-emerald-500 text-white font-bold text-xs' }, 'v' + info.version),
+        React.createElement('span', { className:'text-slate-400 text-xs' }, t('Versi yang terpasang') + ': v' + MIAPOS_VERSION)),
+      info.notes && React.createElement('div', { className:'mt-3 max-h-36 overflow-y-auto rounded-xl border bg-slate-50 p-3 text-left text-xs text-slate-600 whitespace-pre-wrap' }, info.notes),
+      React.createElement('p', { className:'text-xs text-slate-500 mt-3' }, t('Buka file APK yang terunduh lalu pilih Install untuk memasang versi baru.')),
+      React.createElement('p', { className:'text-[11px] text-slate-400 mt-1' }, t('Data & akun kamu tetap aman — pembaruan tidak menghapus data usaha.')),
+      React.createElement('div', { className:'mt-4 space-y-2' },
+        React.createElement(Button, { className:'w-full h-11 bg-emerald-500 hover:bg-emerald-600 gap-2', onClick: onDownload },
+          React.createElement(Icon, { name:'download', className:'w-4 h-4' }), t('Unduh Pembaruan')),
+        React.createElement('div', { className:'flex gap-2' },
+          apkUrl && info.htmlUrl && React.createElement(Button, { variant:'outline', className:'flex-1 h-10 text-sm', onClick: function() { try { window.open(info.htmlUrl, '_blank'); } catch (e) {} } }, t('Lihat Rilis')),
+          React.createElement(Button, { variant:'outline', className:'flex-1 h-10 text-sm', onClick: onLater }, t('Nanti'))
+        )
+      )
+    )
+  );
+};
+
 // ===== MAIN APP =====
 function App() {
   const [active, setActive] = React.useState('dashboard');
   const [mounted, setMounted] = React.useState(false);
   const [toast, setToast] = React.useState(null);
   var { state } = useAppStore();
+  // v2.29: PEMBARUAN OTOMATIS — cek rilis baru di GitHub Releases 8 detik
+  // setelah app dibuka + tiap 6 jam + saat kembali online. Versi yang sudah
+  // ditutup pengguna ("Nanti") tidak muncul lagi sampai ada versi lain.
+  const [updateInfo, setUpdateInfo] = React.useState(null);
+  React.useEffect(function () {
+    var dismissed = '';
+    try { dismissed = localStorage.getItem('miapos-update-dismissed') || ''; } catch (e) {}
+    function run() {
+      if (navigator.onLine === false) return;
+      miaCheckUpdate().then(function (info) {
+        if (!info) return;
+        if (dismissed && info.version === dismissed) return;
+        setUpdateInfo(function (cur) { return cur || info; });
+      }).catch(function () {});
+    }
+    var t0 = setTimeout(run, 8000);
+    var iv = setInterval(run, 6 * 60 * 60 * 1000);
+    var onOn = function () { setTimeout(run, 3000); };
+    window.addEventListener('online', onOn);
+    return function () { clearTimeout(t0); clearInterval(iv); window.removeEventListener('online', onOn); };
+  }, []);
+  function dismissUpdate() {
+    try { if (updateInfo) localStorage.setItem('miapos-update-dismissed', updateInfo.version); } catch (e) {}
+    setUpdateInfo(null);
+  }
+  function unduhUpdate() {
+    var info = updateInfo || {};
+    var url = info.apkUrl || info.htmlUrl || '';
+    // v2.30: fallback — kalau pop-up browser diblokir (khas WebView APK),
+    // alihkan tab langsung ke URL APK supaya unduhan tetap jalan.
+    try {
+      if (url) { var w = window.open(url, '_blank'); if (!w) location.href = url; }
+    } catch (e) { try { if (url) location.href = url; } catch (e2) {} }
+  }
   // v2.19: TOMBOL BACK NAVIGASI HP — router popstate global (SATU listener saja).
   // Urutan penanganan: entri riwayat buatan sendiri (suppress) → tutup modal
   // teratas → kembali dari daftar pesanan ke Dashboard → guard keluar aplikasi.
@@ -8126,7 +8292,11 @@ function App() {
       if (MIA_NAV.modalClose) { MIA_NAV.modalClose(); return; }   // back = tutup modal (detail pesanan, dialog bayar)
       if (MIA_NAV.ordersBack) { MIA_NAV.ordersBack(); return; }   // back di daftar pesanan = ke Dashboard
       var st = e.state || {};
-      if (st.mia === 'base') {
+      // v2.29: state yang bukan buatan app (null saat back ganda cepat /
+      // WebView di-restore, atau state lama) diperlakukan sama kaya 'base' —
+      // dulu kondisi ini lolos tanpa ditangani, stack jadi kosong dan back
+      // berikutnya langsung menutup aplikasi ke home HP.
+      if (!st.mia || st.mia === 'base') {
         // Di Dashboard: back pertama = pengingat, back kedua (≤2,5 dtk) = keluar
         var now = Date.now();
         if (now - lastBackAt < 2500) { try { history.back(); } catch (err) {} return; }
@@ -8218,7 +8388,9 @@ function App() {
     ),
     toast && React.createElement(Toast, { key: toast.id, message: toast.msg, type: toast.type, onClose: () => setToast(null) }),
     // v2.16: popup hasil cetak (berhasil/gagal) — terpasang global, siap kapan pun
-    React.createElement(PrintStatusModal, null)
+    React.createElement(PrintStatusModal, null),
+    // v2.29: pop up pembaruan (GitHub Releases) — global, paling atas
+    updateInfo && React.createElement(UpdatePopup, { info: updateInfo, onLater: dismissUpdate, onDownload: unduhUpdate })
   );
 }
 

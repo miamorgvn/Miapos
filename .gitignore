@@ -1,23 +1,19 @@
-# ===== RAHASIA — jangan pernah ikut ke GitHub =====
-config/config.json
-.env
-*.pem
-*.key
+# Node
+node_modules/
+package-lock.json
 
-# ===== Data runtime (stats, log update) =====
-server/data/
+# Hasil build lokal
+www/
+android/
+ios/
+assets/
+keystore.jks
+miapos.jks
+keystore-rahasia.txt
+*.apk
+*.aab
 
-# ===== Python =====
+# Lainnya
+.DS_Store
 __pycache__/
 *.pyc
-*.pyo
-.venv/
-venv/
-
-# ===== Lainnya =====
-.DS_Store
-Thumbs.db
-*.zip
-launch
-launch.exe
-*.log

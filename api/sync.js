@@ -1,5 +1,5 @@
 /* ============================================================
-   MIAPOS v2.28 — API SINKRON OTOMATIS ANTAR HP (Vercel + GitHub)
+   MIAPOS v2.30 — API SINKRON OTOMATIS ANTAR HP (Vercel + GitHub)
    ------------------------------------------------------------
    MASALAH YANG DISELESAIKAN (permintaan owner):
    Dulu pindah data ke HP lain harus SCAN QR / tempel kode —
@@ -118,6 +118,19 @@ function readRawBody(req) {
 }
 
 module.exports = async (req, res) => {
+  // v2.30: CORS — APK Android (origin https://localhost) memanggil server ini
+  // lintas origin. Tanpa header ini, sync/backup di APK gagal total.
+  // Keamanan tetap sama: data cuma bisa dibuka dengan kunci backup / pass akun.
+  try {
+    const origin = String(req.headers.origin || '');
+    res.setHeader('Access-Control-Allow-Origin', origin || '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-backup-key, x-miapos-acc-pass');
+    res.setHeader('Access-Control-Max-Age', '86400');
+    res.setHeader('Vary', 'Origin');
+  } catch (e) {}
+  if (req.method === 'OPTIONS') { res.status(204).end(); return; }
+
   let url;
   try { url = new URL(req.url, 'http://x'); } catch (e) { return json(res, 400, { ok: false, error: 'BAD_URL' }); }
   const file = accFile(url.searchParams.get('acc'));

@@ -1,0 +1,141 @@
+# ============================================================
+# MIAPOS — BUILD APK OTOMATIS (GitHub Actions)
+# ------------------------------------------------------------
+# Cara pakai:
+#   1. Push repo ini ke GitHub.
+#   2. Jalankan manual: tab Actions -> "Build APK" -> Run workflow
+#      (APK keluar sebagai artifact).
+#   3. Atau bikin rilis: push tag versi, contoh:
+#          git tag v2.29 && git push origin v2.29
+#      -> workflow otomatis build APK + pasang di tab Releases.
+#
+# Tanda tangan APK (biar update bisa dipasang DI ATAS APK lama
+# tanpa hapus data):
+#   - Isi 3 Secrets repo: APK_KEYSTORE_BASE64 (file .jks di-encode
+#     base64), APK_KEYSTORE_PASSWORD, APK_KEY_ALIAS.
+#   - Kalau Secrets kosong, build pertama membuat keystore baru dan
+#     menyimpannya sebagai artifact "keystore-simpan-ini" — UNDUH
+#     DAN SIMPAN, lalu masukkan ke Secrets sebelum rilis berikutnya.
+#     Signature yang ganti = APK baru gak bisa dipasang di atas yang
+#     lama (harus uninstall -> data aplikasi hilang).
+# ============================================================
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Java 17 (wajib Android Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Tentukan nomor versi
+        id: ver
+        run: |
+          if [ -n "${GITHUB_REF_NAME:-}" ] && [ "${GITHUB_REF_NAME}" != "${GITHUB_REF_NAME#v}" ]; then
+            VER="${GITHUB_REF_NAME#v}"
+          else
+            VER=$(node -p "require('./package.json').version" | sed 's/-.*//')
+          fi
+          CODE=$(git rev-list --count HEAD)
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Versi APK: $VER (code $CODE)"
+
+      - name: Siapkan project Capacitor
+        run: |
+          mkdir -p www assets
+          cp index.html miapos.html manifest.json favicon.ico icon-192.png icon-512.png www/
+          cp -r lib www/lib
+          cp icon-512.png assets/icon.png
+          npm i --no-audit --no-fund @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/assets
+          npx cap init "Miapos" "com.morgvn.miapos" --web-dir www
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#10b981' || echo "Ikon bawaan Capacitor dipakai"
+          npx cap sync android
+          sed -i "s/versionCode [0-9]*/versionCode ${{ steps.ver.outputs.code }}/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"${{ steps.ver.outputs.ver }}\"/" android/app/build.gradle
+
+      - name: Build APK release
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Tanda tangani APK
+        env:
+          KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.APK_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.APK_KEY_ALIAS }}
+        run: |
+          SDK_BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          UNSIGNED="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -f "$UNSIGNED"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > miapos.jks
+            KS_PASS="$KEYSTORE_PASS"
+            ALIAS="${KEY_ALIAS:-miapos}"
+          else
+            KS_PASS=$(openssl rand -hex 16)
+            ALIAS="miapos"
+            keytool -genkeypair -keystore miapos.jks -alias "$ALIAS" -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass "$KS_PASS" \
+              -dname "CN=Miapos, OU=Miapos, O=morgvn, L=Indonesia, S=Indonesia, C=ID"
+            {
+              echo "STOREPASS=$KS_PASS"
+              echo "ALIAS=$ALIAS"
+            } > keystore-rahasia.txt
+            echo "KEYSTORE_BARU=1" >> "$GITHUB_ENV"
+          fi
+          "$SDK_BT/zipalign" -f 4 "$UNSIGNED" aligned.apk
+          "$SDK_BT/apksigner" sign --ks miapos.jks --ks-pass pass:"$KS_PASS" \
+            --ks-key-alias "$ALIAS" --out "Miapos-v${{ steps.ver.outputs.ver }}.apk" aligned.apk
+          "$SDK_BT/apksigner" verify --print-certs "Miapos-v${{ steps.ver.outputs.ver }}.apk" || true
+          ls -la Miapos-v*.apk
+
+      - name: Simpan keystore baru (HANYA build pertama tanpa Secrets)
+        if: env.KEYSTORE_BARU == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: keystore-simpan-ini
+          path: |
+            miapos.jks
+            keystore-rahasia.txt
+          retention-days: 30
+
+      - name: Pasang APK ke tab Releases (khusus push tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Miapos-v*.apk
+          generate_release_notes: true
+
+      - name: APK (artifact, untuk Run manual)
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: Miapos-APK
+          path: Miapos-v*.apk
+          retention-days: 30
