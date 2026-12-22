@@ -17,15 +17,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Ambil kode
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      - name: Node.js 20
-        uses: actions/setup-node@v4
+      - name: Node.js 22
+        uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Java 17 (wajib Android Gradle)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -52,10 +52,10 @@ jobs:
           cp index.html miapos.html manifest.json favicon.ico icon-192.png icon-512.png www/
           cp -r lib www/lib
           cp icon-512.png assets/icon.png
-          npm i --no-audit --no-fund @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/assets
+          npm i --no-audit --no-fund @capacitor/core@6.2.4 @capacitor/cli@6.2.4 @capacitor/android@6.2.4 @capacitor/app@^6 @capacitor/status-bar@^6
           npx cap init "Miapos" "com.morgvn.miapos" --web-dir www
           npx cap add android
-          npx capacitor-assets generate --android --iconBackgroundColor '#10b981' || echo "Ikon bawaan Capacitor dipakai"
+          cp -r android-res/. android/app/src/main/res/
           npx cap sync android
           sed -i "s/versionCode [0-9]*/versionCode ${{ steps.ver.outputs.code }}/" android/app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"${{ steps.ver.outputs.ver }}\"/" android/app/build.gradle

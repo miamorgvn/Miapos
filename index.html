@@ -436,6 +436,39 @@ const MD_THEMES = {
   charcoal: { key:'charcoal', name:'Charcoal Dark',   desc:'Minimalis & ideal',              main:'#D1FF1A', cta:'#D1FF1A', bg:'#121212', surface:'#1B1B1B', text:'#F4F4F4', bar:'#121212', dark:true },
 };
 const MD_THEME_KEYS = ['emerald','royal','pink','charcoal'];
+// ===== NATIVE BRIDGE (APK via Capacitor): tombol back & status bar ngikut tema =====
+(function () {
+  try {
+    var P = window.Capacitor && window.Capacitor.Plugins;
+    if (!P || !P.App) return;                                   // di browser/PWA: skip
+    var CapApp = P.App, CapSB = P.StatusBar || null;
+    CapApp.addListener('backButton', function (d) {
+      if (d && d.canGoBack) { try { window.history.back(); } catch (e) {} return; }
+      try { CapApp.exitApp(); } catch (e) {}
+    });
+    if (!CapSB) return;
+    function miaThemeKey() {
+      var el = document.documentElement;
+      if (el.classList.contains('theme-royal')) return 'royal';
+      if (el.classList.contains('theme-pink')) return 'pink';
+      if (el.classList.contains('theme-charcoal')) return 'charcoal';
+      return 'emerald';
+    }
+    function miaSyncBar() {
+      try {
+        var th = MD_THEMES[miaThemeKey()] || MD_THEMES.emerald;
+        CapSB.setBackgroundColor({ color: th.bar || '#f8fafc' });
+        CapSB.setStyle({ style: th.dark ? 'Dark' : 'Light' });
+      } catch (e) {}
+    }
+    miaSyncBar();
+    document.addEventListener('DOMContentLoaded', miaSyncBar);
+    try {
+      new MutationObserver(function () { miaSyncBar(); })
+        .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    } catch (e) {}
+  } catch (e) {}
+})();
 function themeMainHex() {
   try {
     var el = document.documentElement;
@@ -704,7 +737,7 @@ var I18N_EN = {
     'kunci: kata sandi akun':'key: account password',
     'kunci: password backup':'key: backup password',
     'kirim terakhir':'last sent',
-    'Sinkron otomatis butuh server: buka app lewat alamat Vercel atau jalanin main.py di Termux. QR akun tetap bisa dipakai.':'Auto-sync needs a server: open the app via your Vercel URL or run main.py in Termux. The account QR still works.',
+    'Sinkron otomatis butuh server: sekali setup gratis di Vercel, semua HP yang pasang APK langsung sinkron. QR akun tetap bisa dipakai.':'Auto-sync needs a server: one-time free Vercel setup, then every phone with the APK syncs automatically. The account QR still works.',
     'Sinkron butuh server — buka lewat Vercel/Termux atau update deployment':'Sync needs a server — open via Vercel/Termux or update your deployment',
     'Server minta password backup — isi dulu di Pengaturan → Backup Cloud, terus login lagi.':'The server asks for the backup password — fill it in Settings → Cloud Backup first, then sign in again.',
     'Mencari data akun di cloud...':'Looking for account data in the cloud...',
@@ -6312,7 +6345,7 @@ function SyncStatusRow() {
       if (st.lastErr && st.lastErr !== 'KEY_SALAH' && st.lastErr !== 'ACC_PASS_SALAH') text += ' · ' + t('galat terakhir') + ': ' + st.lastErr;
     }
   } else if (st.cap === 'SERVER_LAMA') { tone = 'amber'; text = t('Server belum punya fitur sinkron — update dulu deployment Vercel/Termux-nya.'); }
-  else if (st.cap === 'TANPA_SERVER') { tone = 'amber'; text = t('Sinkron otomatis butuh server: buka app lewat alamat Vercel atau jalanin main.py di Termux. QR akun tetap bisa dipakai.'); }
+  else if (st.cap === 'TANPA_SERVER') { tone = 'amber'; text = t('Sinkron otomatis butuh server: sekali setup gratis di Vercel, semua HP yang pasang APK langsung sinkron. QR akun tetap bisa dipakai.'); }
   else text = t('Memeriksa server...');
   function doSync() {
     setBusy(true);
@@ -7714,7 +7747,11 @@ function App() {
       var st = e.state || {};
       if (!st.mia || st.mia === 'base') {
         var now = Date.now();
-        if (now - lastBackAt < 2500) { try { history.back(); } catch (err) {} return; }
+        if (now - lastBackAt < 2500) {
+          var miaCapApp = (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App);
+          if (miaCapApp) { try { miaCapApp.exitApp(); } catch (err) {} return; }
+          try { history.back(); } catch (err) {} return;
+        }
         lastBackAt = now;
         if (toastRef.current) toastRef.current.show(t('Tekan sekali lagi untuk keluar aplikasi'), 'info');
         setTimeout(function() { try { history.pushState({ mia: 'exit-guard' }, ''); } catch (err) {} }, 0);
