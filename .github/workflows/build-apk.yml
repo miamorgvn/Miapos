@@ -52,10 +52,11 @@ jobs:
           cp index.html miapos.html manifest.json favicon.ico icon-192.png icon-512.png www/
           cp -r lib www/lib
           cp icon-512.png assets/icon.png
-          npm i --no-audit --no-fund @capacitor/core@6.2.4 @capacitor/cli@6.2.4 @capacitor/android@6.2.4 @capacitor/app@^6 @capacitor/status-bar@^6
+          npm i --no-audit --no-fund @capacitor/core@6.2.4 @capacitor/cli@6.2.4 @capacitor/android@6.2.4 @capacitor/app@^6 @capacitor/status-bar@^6 @capacitor-community/bluetooth-le@^6
           npx cap init "Miapos" "com.morgvn.miapos" --web-dir www
           npx cap add android
           cp -r android-res/. android/app/src/main/res/
+          python3 -c "import io;p='android/app/src/main/AndroidManifest.xml';s=io.open(p,encoding='utf-8').read();x=io.open('manifest-extra.xml',encoding='utf-8').read();io.open(p,'w',encoding='utf-8').write(s.replace('</manifest>', x+'</manifest>') if x not in s else s)"
           npx cap sync android
           sed -i "s/versionCode [0-9]*/versionCode ${{ steps.ver.outputs.code }}/" android/app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"${{ steps.ver.outputs.ver }}\"/" android/app/build.gradle

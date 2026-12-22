@@ -21,6 +21,8 @@
 <script src="lib/babel.min.js"></script>
 <script src="lib/lucide.min.js"></script>
 <script src="lib/qrcode.min.js"></script>
+<script src="lib/zxing.min.js"></script>
+<script src="lib/miapos-barcode.js"></script>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; padding: 0; overscroll-behavior: none; height: 100%; }
@@ -467,6 +469,83 @@ const MD_THEME_KEYS = ['emerald','royal','pink','charcoal'];
       new MutationObserver(function () { miaSyncBar(); })
         .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     } catch (e) {}
+  } catch (e) {}
+})();
+// ===== NATIVE BRIDGE 2: printer Bluetooth via plugin BLE =====
+// WebView APK tidak punya Web Bluetooth API, jadi navigator.bluetooth
+// dipasok dari plugin @capacitor-community/bluetooth-le (di browser: skip).
+(function () {
+  try {
+    if (navigator.bluetooth) return;
+    var PB = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BluetoothLe;
+    if (!PB) return;
+    var bleReady = PB.initialize({ androidNeverForLocation: true }).catch(function () {});
+    function miaDataView(v) {
+      if (v instanceof DataView) return v;
+      return new DataView(v.buffer, v.byteOffset, v.byteLength);
+    }
+    function MiaChar(devId, svcUuid, c) {
+      this.uuid = c.uuid;
+      this.properties = {
+        write: !!(c.properties && c.properties.write),
+        writeWithoutResponse: !!(c.properties && c.properties.writeWithoutResponse),
+        read: !!(c.properties && c.properties.read),
+        notify: !!(c.properties && c.properties.notify)
+      };
+      this._dev = devId; this._svc = String(svcUuid); this._ch = c.uuid;
+    }
+    MiaChar.prototype.writeValueWithoutResponse = function (v) {
+      return PB.writeWithoutResponse({ deviceId: this._dev, service: this._svc, characteristic: this._ch, value: miaDataView(v) });
+    };
+    MiaChar.prototype.writeValueWithResponse = function (v) {
+      return PB.write({ deviceId: this._dev, service: this._svc, characteristic: this._ch, value: miaDataView(v) });
+    };
+    MiaChar.prototype.writeValue = function (v) { return this.writeValueWithResponse(v); };
+    function MiaServer(devId) { this._dev = devId; }
+    MiaServer.prototype.getPrimaryService = function (svc) {
+      var devId = this._dev, s = String(svc);
+      return PB.getCharacteristics({ deviceId: devId, service: s }).then(function (r) {
+        var chars = (r && r.characteristics) || [];
+        if (!chars.length) throw new Error('Characteristic printer tidak ditemukan');
+        return {
+          getCharacteristics: function () {
+            return Promise.resolve(chars.map(function (c) { return new MiaChar(devId, s, c); }));
+          }
+        };
+      });
+    };
+    function MiaGatt(dev) { this._dev = dev; this._connected = false; this._server = null; }
+    Object.defineProperty(MiaGatt.prototype, 'connected', { get: function () { return this._connected; } });
+    MiaGatt.prototype.connect = function () {
+      var self = this;
+      if (this._connected && this._server) return Promise.resolve(this._server);
+      return PB.connect({ deviceId: this._dev.id, onDisconnect: function () {
+        self._connected = false;
+        try { window.dispatchEvent(new CustomEvent('miapos-bt-drop')); } catch (e) {}
+      } }).then(function () {
+        self._connected = true;
+        if (!self._server) self._server = new MiaServer(self._dev.id);
+        return self._server;
+      });
+    };
+    MiaGatt.prototype.disconnect = function () {
+      this._connected = false;
+      try { return PB.disconnect({ deviceId: this._dev.id }); } catch (e) { return Promise.resolve(); }
+    };
+    navigator.bluetooth = {
+      requestDevice: function (opts) {
+        return bleReady.then(function () {
+          var o = {};
+          if (opts && opts.filters && opts.filters[0] && opts.filters[0].name) o.name = opts.filters[0].name;
+          else o.acceptAllDevices = true;
+          o.optionalServices = (opts && opts.optionalServices && opts.optionalServices.length) ? opts.optionalServices : ['000018f0-0000-1000-8000-00805f9b34fb','00001101-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','49535343-fe7d-4ae5-8fa9-9fafd205e455'];
+          return PB.requestDevice(o);
+        }).then(function (d) {
+          if (!d || !d.deviceId) throw new Error('NotFoundError');
+          return { id: d.deviceId, name: d.name || '', gatt: new MiaGatt(d) };
+        });
+      }
+    };
   } catch (e) {}
 })();
 function themeMainHex() {
@@ -972,7 +1051,7 @@ function parseAccountCode(text) {
 }
 function switchToAccount(acc, incoming) {
   try {
-    window.__MIAPOS_ACC_SWITCH = true; // cegah persist effect menimpa swap
+    window.__MIAPOS_ACC_SWITCH = Date.now(); // simpan ditahan 2 dtk saja (pulih otomatis, tidak menunggu reload)
     var cur = null;
     try { cur = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (e) {}
     if (!cur || !cur.settings) cur = generateSeed();
@@ -1012,7 +1091,7 @@ function switchToAccount(acc, incoming) {
 }
 function logoutToGuest() {
   try {
-    window.__MIAPOS_ACC_SWITCH = true;
+    window.__MIAPOS_ACC_SWITCH = Date.now(); // simpan ditahan 2 dtk saja (pulih otomatis)
     var cur = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
     if (cur && cur.settings) {
       if (cur.account && cur.account.phone) { try { localStorage.setItem(accKey(cur.account.phone), JSON.stringify(accPayload(cur))); } catch (e) {} }
@@ -1357,6 +1436,14 @@ function AppProvider({ children }) {
         }
       } catch(e) {}
     }
+    if (!loaded) {
+      // PEMULIHAN: data utama hilang (mis. WebView dibersihkan) → pakai salinan cadangan
+      try {
+        const bak = localStorage.getItem('miapos-store-v4-bak');
+        if (bak) loaded = JSON.parse(bak);
+      } catch(e) {}
+      if (loaded && (!loaded.settings || !Array.isArray(loaded.products))) loaded = null;
+    }
     if (!loaded) loaded = generateSeed();
     // Normalisasi settings: field baru
     loaded.settings = Object.assign({ taxRate:0, outletId:'outlet-1', cashierId:'emp-1', online:true, fiturHPP:false, theme:'emerald', lang:'id', qrisImage:'' }, loaded.settings || {});
@@ -1396,13 +1483,39 @@ function AppProvider({ children }) {
   stateRef.current = state;
 
   React.useEffect(() => {
-    if (window.__MIAPOS_ACC_SWITCH) return;
+    // GANTI AKUN: simpan ditahan hanya 2 detik lalu pulih sendiri.
+    // (Dulu flag-nya TRUE permanen sampai reload — kalau reload gagal/dipulihkan
+    //  dari cache, semua simpanan mati sepanjang sesi = pesanan hilang saat close.)
+    if (window.__MIAPOS_ACC_SWITCH && (Date.now() - window.__MIAPOS_ACC_SWITCH) < 2000) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
     // AKUN: snapshot data usaha per akun
     try { if (state.account && state.account.phone) saveAccSnapshot(state.account.phone, state); } catch(e) {}
+    // JARING PENGAMAN: salinan cadangan bergulir, dipakai kalau data utama hilang
+    try {
+      var tnow = Date.now();
+      if (tnow - (window.__MIAPOS_BAK_AT || 0) > 45000) {
+        window.__MIAPOS_BAK_AT = tnow;
+        localStorage.setItem('miapos-store-v4-bak', localStorage.getItem(STORAGE_KEY) || '');
+      }
+    } catch(e) {}
     // SINKRON: data berubah → jadwalkan kirim ke cloud
     try { SyncNet.onLocalChange(); } catch(e) {}
   }, [state]);
+  React.useEffect(function () {
+    // SIMPAN DARURAT: app ditutup / pindah aplikasi → data langsung ditulis dulu
+    function flushNow() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stateRef.current)); } catch (e) {}
+      try {
+        var st = stateRef.current;
+        if (st && st.account && st.account.phone) saveAccSnapshot(st.account.phone, st);
+      } catch (e) {}
+    }
+    window.addEventListener('pagehide', flushNow);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') flushNow();
+    });
+    return function () { window.removeEventListener('pagehide', flushNow); };
+  }, []);
 
   React.useEffect(function() {
     try {
@@ -6530,7 +6643,7 @@ function AccountAuthModal({ open, onClose, show }) {
             React.createElement('span', { className:'text-left' },
               React.createElement('span', { className:'block text-sm font-bold' }, t('Pakai Data di Perangkat Ini')),
               React.createElement('span', { className:'block text-[10px] font-normal text-slate-500' }, t('Data yang sekarang ada di HP ini menjadi milik akun.')))),
-          React.createElement(Button, { variant:'outline', className:'w-full justify-start gap-2', onClick: function() { var u = unknown; onClose(); switchToAccount(u, 'CLEAN'); } },
+          React.createElement(Button, { variant:'outline', className:'w-full justify-start gap-2', onClick: function() { if (!window.confirm(t('Mulai kosong? Data yang sekarang ada di HP ini tetap diarsipkan dan bisa dimuat lagi dengan login.'))) return; var u = unknown; onClose(); switchToAccount(u, 'CLEAN'); } },
             React.createElement(Icon, { name:'refresh-cw', className:'w-4 h-4' }),
             React.createElement('span', { className:'text-left' },
               React.createElement('span', { className:'block text-sm font-bold' }, t('Mulai Kosong')),
@@ -6805,7 +6918,7 @@ function AccountChoiceModal({ acc, onClose }) {
           React.createElement('span', { className:'text-left' },
             React.createElement('span', { className:'block text-sm font-bold' }, t('Pakai Data di Perangkat Ini')),
             React.createElement('span', { className:'block text-[10px] font-normal text-slate-500' }, t('Data yang sekarang ada di HP ini menjadi milik akun.')))),
-        React.createElement(Button, { variant:'outline', className:'w-full justify-start gap-2', onClick: function() { switchToAccount(acc, 'CLEAN'); } },
+        React.createElement(Button, { variant:'outline', className:'w-full justify-start gap-2', onClick: function() { if (!window.confirm(t('Mulai kosong? Data yang sekarang ada di HP ini tetap diarsipkan dan bisa dimuat lagi dengan login.'))) return; switchToAccount(acc, 'CLEAN'); } },
           React.createElement(Icon, { name:'refresh-cw', className:'w-4 h-4' }),
           React.createElement('span', { className:'text-left' },
             React.createElement('span', { className:'block text-sm font-bold' }, t('Mulai Kosong')),
