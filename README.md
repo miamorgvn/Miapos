@@ -9,7 +9,7 @@
 Jalan penuh di HP Android tanpa internet: kasir, dapur, stok bahan,
 laporan, sampai sinkron antar HP — dalam satu aplikasi.
 
-![versi](https://img.shields.io/badge/versi-2.30-10b981?style=flat-square&labelColor=0f172a)
+![versi](https://img.shields.io/badge/versi-2.31-10b981?style=flat-square&labelColor=0f172a)
 ![platform](https://img.shields.io/badge/platform-Android%20%7C%20PWA-0f172a?style=flat-square&labelColor=0f172a)
 ![offline](https://img.shields.io/badge/jalan%20offline-100%25-10b981?style=flat-square&labelColor=0f172a)
 ![teknologi](https://img.shields.io/badge/React%20%2B%20Tailwind-single%20file%20HTML-f59e0b?style=flat-square&labelColor=0f172a)
@@ -101,7 +101,7 @@ SERVER SINKRON"):
 
 | Konstanta | Isi | Kapan perlu diubah |
 | --- | --- | --- |
-| `MIAPOS_VERSION` | `2.30` | Setiap rilis baru |
+| `MIAPOS_VERSION` | `2.31` | Setiap rilis baru |
 | `MIA_RELEASE_REPO` | `miamorgvn/Miapos` | Ganti sesuai `<user>/<repo>` GitHub tempat rilis APK (otomatis terdeteksi di domain `github.io`) |
 | `MIA_SERVER_URL` | otomatis: di APK diisi `https://miaposv2.vercel.app` | Di hosting web biasa kosong (pakai path relatif); di APK Android diisi otomatis saat app start supaya sinkron & backup cloud tetap jalan |
 
