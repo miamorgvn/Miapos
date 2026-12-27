@@ -1,7 +1,7 @@
 /* MIAPOS service worker — auto-update network-first + cache offline. */
 
 
-const CACHE = 'miapos-v2.36-r1';
+const CACHE = 'miapos-v2.37-r1';
 
 const CORE = [
   './',
