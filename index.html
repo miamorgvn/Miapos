@@ -1020,7 +1020,7 @@ const STORAGE_KEY = 'miapos-store-v4';
 const LEGACY_STORAGE_KEY = 'miapos-store-v3';
 
 // ===== PEMBARUAN OTOMATIS + SERVER SINKRON (APK) =====
-var MIAPOS_VERSION = '2.33';
+var MIAPOS_VERSION = '2.34';
 var MIA_RELEASE_REPO = 'miamorgvn/Miapos';
 var MIA_SERVER_URL = '';
 (function () {
@@ -1164,6 +1164,8 @@ function switchToAccount(acc, incoming) {
     try { var fin = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); if (fin) saveAccSnapshot(acc.phone, fin); } catch (e) {}
   } catch (e) {}
   try { location.reload(); } catch (e) {}
+  // Kalau reload WebView macet, coba sekali lagi lewat href (halaman lama sudah mati kalau reload sukses)
+  try { setTimeout(function () { try { window.location.href = window.location.href; } catch (e2) {} }, 900); } catch (e) {}
 }
 function logoutToGuest() {
   try {
@@ -1188,6 +1190,8 @@ function logoutToGuest() {
     }
   } catch (e) {}
   try { location.reload(); } catch (e) {}
+  // Kalau reload WebView macet, coba sekali lagi lewat href (halaman lama sudah mati kalau reload sukses)
+  try { setTimeout(function () { try { window.location.href = window.location.href; } catch (e2) {} }, 900); } catch (e) {}
 }
 
 // ===== SINKRON OTOMATIS ANTAR HP (CLOUD SYNC) =====
@@ -1599,10 +1603,20 @@ function AppProvider({ children }) {
   React.useEffect(function () {
     // SIMPAN DARURAT: app ditutup / pindah aplikasi → data langsung ditulis dulu
     function flushNow() {
+      // GANTI AKUN: saat reload akun berjalan, JANGAN nimpa storage dengan state lama
+      // (ini biang login gagal & pesanan terasa "reset sendiri" — pagehide menjalankan
+      //  flush ini pas halaman lama di-pause Android, menimpa tulisan switchToAccount)
+      if (window.__MIAPOS_ACC_SWITCH && (Date.now() - window.__MIAPOS_ACC_SWITCH) < 2500) return;
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stateRef.current)); } catch (e) {}
       try {
         var st = stateRef.current;
         if (st && st.account && st.account.phone) saveAccSnapshot(st.account.phone, st);
+      } catch (e) {}
+      // JARING PENGAMAN: salinan pesanan hari ini ikut disimpan saat app ditutup/ditidurkan
+      try {
+        var st2 = stateRef.current;
+        var phS = (st2 && st2.account && st2.account.phone) || 'guest';
+        localStorage.setItem('miapos-orders-safety', JSON.stringify({ ph: phS, date: todayKey(), orders: (st2.orders || []).slice(0, 300) }));
       } catch (e) {}
     }
     window.addEventListener('pagehide', flushNow);
@@ -2329,7 +2343,7 @@ function Sidebar({ active, onChange }) {
         ),
         React.createElement('div', null,
           React.createElement('span', { className:'text-sm font-bold text-white' }, 'Miapos'),
-          React.createElement('p', { className:'text-[10px] text-slate-400' }, 'F&B Suite v2.33')
+          React.createElement('p', { className:'text-[10px] text-slate-400' }, 'F&B Suite v2.34')
         )
       ),
       NAV.map(item => React.createElement(React.Fragment, { key: item.key },
@@ -6711,13 +6725,26 @@ function AccountAuthModal({ open, onClose, show }) {
     onClose();
     switchToAccount(acc2, { store: merged, resto: merged.resto, settings: settings, fromCloud: true });
   }
+  function masukLokal(p, passH) {
+    setChecking(false);
+    var regL = accRegistry()[p];
+    if (regL) {
+      if (regL.passHash && regL.passHash !== passH) { setErr(t('Kata sandi salah untuk akun ini.')); return; }
+      if (loadAccSnapshot(p)) { onClose(); switchToAccount(regL, null); }
+      else setUnknown(regL);
+    } else {
+      setUnknown({ phone: p, name: '', business: '', address: '', passHash: passH, role: 'Pemilik', createdAt: new Date().toISOString() });
+    }
+  }
   function submitMasuk() {
     setErr('');
     var p = cleanPhone(phone);
     if (p.length < 8) { setErr(t('Nomor handphone tidak valid. Contoh: 628987654321.')); return; }
     var passH = hashPass(pass);
     var reg = accRegistry()[p];
-    if (ServerBridge.isHttp()) {
+    // APK (Capacitor): SELALU login lokal — di WebView isHttp() true (https://localhost)
+    // tapi tidak ada server API, fetch selalu gagal dan tombol masuk nyangkut selamanya.
+    if (ServerBridge.isHttp() && !window.Capacitor) {
       setChecking(true);
       SyncNet.fetchAccount(p, passH).then(function(data) {
         if (data && (data.error === 'ACC_PASS_SALAH' || data.error === 'KEY_SALAH')) {
@@ -6735,16 +6762,9 @@ function AccountAuthModal({ open, onClose, show }) {
           enterWithCloud(data);
           return;
         }
-        // 2) Tidak ada di cloud
-        setChecking(false);
-        if (reg) {
-          if (reg.passHash && reg.passHash !== passH) { setErr(t('Kata sandi salah untuk akun ini.')); return; }
-          if (loadAccSnapshot(p)) { onClose(); switchToAccount(reg, null); }
-          else setUnknown(reg);
-        } else {
-          setUnknown({ phone: p, name: '', business: '', address: '', passHash: passH, role: 'Pemilik', createdAt: new Date().toISOString() });
-        }
-      });
+        // 2) Tidak ada di cloud → lanjut login lokal
+        masukLokal(p, passH);
+      }).catch(function() { masukLokal(p, passH); });
       return;
     }
     if (reg) {
@@ -7212,7 +7232,7 @@ function SettingsView({ onBack }) {
         )
       ),
       React.createElement('div', { className:'rounded-2xl bg-white border p-4 text-center text-xs text-slate-500 shadow-sm' },
-        React.createElement('p', { className:'font-semibold text-slate-900' }, 'Miapos F&B Suite v2.33 · Python + C++ Engine'),
+        React.createElement('p', { className:'font-semibold text-slate-900' }, 'Miapos F&B Suite v2.34 · Python + C++ Engine'),
         React.createElement('p', { className:'mt-1' }, t('Sistem manajemen restoran terintegrasi (POS, KDS, Inventory, Reports, Multi-Outlet)')),
         React.createElement('p', { className:'mt-2' }, t('Data awal bersih: 0 transaksi · menu siap Anda isi sendiri'))
       ),
