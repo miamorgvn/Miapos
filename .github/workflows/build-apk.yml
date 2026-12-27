@@ -55,6 +55,8 @@ jobs:
           npm i --no-audit --no-fund @capacitor/core@6.2.4 @capacitor/cli@6.2.4 @capacitor/android@6.2.4 @capacitor/app@^6 @capacitor/status-bar@^6 @capacitor-community/bluetooth-le@^6
           npx cap init "Miapos" "com.morgvn.miapos" --web-dir www
           npx cap add android
+          # Plugin BLE native WAJIB terpasang sebelum cap sync (cetak thermal semua Android)
+          npm i --no-audit --no-fund @capacitor-community/bluetooth-le
           cp -r android-res/. android/app/src/main/res/
           python3 patch_splash.py android/app/src/main/res/values/styles.xml
           python3 -c "import io;p='android/app/src/main/AndroidManifest.xml';s=io.open(p,encoding='utf-8').read();x=io.open('manifest-extra.xml',encoding='utf-8').read();io.open(p,'w',encoding='utf-8').write(s.replace('</manifest>', x+'</manifest>') if x not in s else s)"

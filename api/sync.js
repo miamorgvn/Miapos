@@ -132,10 +132,46 @@ module.exports = async (req, res) => {
       if (!body.acc || !/^[0-9]{8,20}$/.test(String(body.acc.phone || ''))) {
         return json(res, 400, { ok: false, error: 'ACC_TIDAK_VALID' });
       }
+      // ===== MERGE by ORDER ID (anti-hilang) =====
+      // Jangan timpa seluruh store dgn payload satu HP: pesanan HP lain yang sudah
+      // ada di server WAJIB tetap hidup. Acuan versi per pesanan = clientUpdatedAt;
+      // server mencatat waktu pertama melihat tiap pesanan (orderTs) supaya urutan
+      // aman dari clock-drift antar HP kasir.
+      function orderKeyTs(o) {
+        var c = Number((o && o.clientUpdatedAt) || 0);
+        if (c) return c;
+        return Date.parse((o && (o.updatedAt || o.paidAt || o.createdAt)) || '') || 0;
+      }
+      function mergeOrdersById(listServer, listIncoming) {
+        var map = {}, order = [];
+        (listServer || []).forEach(function (o) {
+          if (o && o.id && !map[o.id]) { map[o.id] = o; order.push(o.id); }
+        });
+        (listIncoming || []).forEach(function (o) {
+          if (!o || !o.id) return;
+          var cur = map[o.id];
+          if (!cur) { map[o.id] = o; order.push(o.id); }
+          else if (orderKeyTs(o) >= orderKeyTs(cur)) map[o.id] = o; // versi terbaru menang
+        });
+        return order.map(function (id) { return map[id]; });
+      }
+      var serverNow = Date.now();
+      var exStore = (existing && existing.store) || {};
+      var mergedStore = body.store;
+      if (existing && exStore) {
+        mergedStore = Object.assign({}, exStore, body.store);
+        mergedStore.orders = mergeOrdersById(exStore.orders, body.store.orders);
+        mergedStore.archivedOrders = mergeOrdersById(exStore.archivedOrders, body.store.archivedOrders);
+      }
+      var orderTs = Object.assign({}, (existing && existing.orderTs) || {});
+      ((mergedStore && mergedStore.orders) || []).concat((mergedStore && mergedStore.archivedOrders) || []).forEach(function (o) {
+        if (o && o.id && !orderTs[o.id]) orderTs[o.id] = serverNow; // waktu SERVER, bukan jam HP
+      });
       const payload = {
         v: 2,
         acc: body.acc,
-        store: body.store,
+        store: mergedStore,
+        orderTs: orderTs,
         deviceId: String(body.deviceId || '').slice(0, 40),
         updatedAt: new Date().toISOString()
       };

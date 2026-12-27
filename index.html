@@ -22,6 +22,7 @@
 <script src="lib/lucide.min.js"></script>
 <script src="lib/qrcode.min.js"></script>
 <script src="lib/zxing.min.js"></script>
+<script src="lib/miapos-printer.js"></script>
 <script src="lib/miapos-barcode.js"></script>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
@@ -1020,7 +1021,7 @@ const STORAGE_KEY = 'miapos-store-v4';
 const LEGACY_STORAGE_KEY = 'miapos-store-v3';
 
 // ===== PEMBARUAN OTOMATIS + SERVER SINKRON (APK) =====
-var MIAPOS_VERSION = '2.37';
+var MIAPOS_VERSION = '2.38';
 var MIA_RELEASE_REPO = 'miamorgvn/Miapos';
 var MIA_SERVER_URL = '';
 (function () {
@@ -1235,7 +1236,13 @@ function unionById(lists, tsOf) {
   for (var k = 0; k < order.length; k++) out.push(byId[order[k]]);
   return out;
 }
-function syncTsOrder(o) { return o.updatedAt || o.paidAt || o.createdAt || ''; }
+function syncTsOrder(o) {
+  // clientUpdatedAt (ms) = penanda versi terbaru; fallback ke timestamp ISO → ms
+  // Angka selalu supaya perbandingan merge konsisten (ISO string vs epoch ms beda domain)
+  var c = Number(o.clientUpdatedAt || 0);
+  if (c) return c;
+  return Date.parse(o.updatedAt || o.paidAt || o.createdAt || '') || 0;
+}
 function syncTsEnt(x) { return x.updatedAt || x.createdAt || ''; }
 function syncTsMove(m) { return m.createdAt || m.date || ''; }
 function syncAlive(tomb, listName, list) {
@@ -1433,6 +1440,8 @@ var SyncNet = {
           self._lastPushHash = h;
           self._lastSha = j.sha || self._lastSha;
           syncMetaSave({ lastPush: Date.now(), lastErr: '' });
+          // push sukses (200 + sudah di-merge server) → tandai semua pesanan synced
+          try { if (self._markSynced) self._markSynced(); } catch (eS) {}
         } else if (j && j.error === 'CONFLICT' && j.sha) {
           self._lastSha = j.sha;
           syncMetaSave({ lastErr: 'CONFLICT', lastErrAt: Date.now() });
@@ -1467,6 +1476,24 @@ var SyncNet = {
     var self = this;
     this._getState = getState;
     this._apply = apply;
+    // panggilan setelah push sukses: semua pesanan sudah dikonfirmasi server
+    this._markSynced = function () {
+      try {
+        var st = getState();
+        if (!st) return;
+        var ch = false;
+        var orders = (st.orders || []).map(function (o) {
+          if (o && o.isSynced === false) { ch = true; return Object.assign({}, o, { isSynced: true }); }
+          return o;
+        });
+        var arch = (st.archivedOrders || []).map(function (o) {
+          if (o && o.isSynced === false) { ch = true; return Object.assign({}, o, { isSynced: true }); }
+          return o;
+        });
+        if (!ch) return;
+        apply(Object.assign({}, st, { orders: orders, archivedOrders: arch }));
+      } catch (e) {}
+    };
     this.checkCap();
     setTimeout(function () { self.pull('open'); }, 2500); // tarik pertama saat app dibuka
     this._pullTimer = setInterval(function () {
@@ -1701,7 +1728,7 @@ function AppProvider({ children }) {
             });
           });
           const tables = order.tableId ? s.tables.map(t => t.id === order.tableId ? { ...t, status:'OCCUPIED', currentOrderId: order.id } : t) : s.tables;
-          return { ...s, orders: [...s.orders, order], materials: newMaterials, tables };
+          return { ...s, orders: [...s.orders, Object.assign({}, order, { isSynced: false, clientUpdatedAt: Date.now() })], materials: newMaterials, tables };
         });
       }
     };
@@ -1761,6 +1788,7 @@ function AppProvider({ children }) {
         customerName: customerName || '', notes: notes || '', queueNumber,
         items: cart.map(c => ({ id:uid()+'-'+Math.random().toString(36).slice(2,5), productId:c.productId, productName:c.productName, variantId:c.variantId, variantName:c.variantName, quantity:c.quantity, price:c.unitPrice, notes:c.notes||'', status:'PENDING', createdAt:nowIso })),
         createdAt:nowIso, updatedAt:nowIso, paidAt:nowIso,
+        isSynced:false, clientUpdatedAt:Date.now(),
       };
       const newMaterials = [...state.materials];
       const newMovements = [...state.movements];
@@ -1803,6 +1831,7 @@ function AppProvider({ children }) {
         customerName: customerName || '', notes: notes || '', queueNumber,
         items: cart.map(c => ({ id:uid()+'-'+Math.random().toString(36).slice(2,5), productId:c.productId, productName:c.productName, variantId:c.variantId, variantName:c.variantName, quantity:c.quantity, price:c.unitPrice, notes:c.notes||'', status:'PENDING', createdAt:nowIso })),
         createdAt:nowIso, updatedAt:nowIso,
+        isSynced:false, clientUpdatedAt:Date.now(),
       };
       const newMaterials = [...state.materials];
       const newMovements = [...state.movements];
@@ -1842,8 +1871,8 @@ function AppProvider({ children }) {
       });
       return {
         ...s,
-        orders: s.orders.map(x => x.id === orderId ? { ...x, status: 'CANCELLED', cancelledAt: nowIso, updatedAt: nowIso } : x),
-        archivedOrders: (s.archivedOrders || []).map(x => x.id === orderId ? { ...x, status: 'CANCELLED', cancelledAt: nowIso, updatedAt: nowIso } : x),
+        orders: s.orders.map(x => x.id === orderId ? { ...x, status: 'CANCELLED', cancelledAt: nowIso, updatedAt: nowIso, isSynced: false, clientUpdatedAt: Date.now() } : x),
+        archivedOrders: (s.archivedOrders || []).map(x => x.id === orderId ? { ...x, status: 'CANCELLED', cancelledAt: nowIso, updatedAt: nowIso, isSynced: false, clientUpdatedAt: Date.now() } : x),
         materials, movements,
         tables: s.tables.map(t => t.currentOrderId === orderId ? { ...t, status: 'DIRTY', currentOrderId: undefined } : t),
       };
@@ -1872,7 +1901,7 @@ function AppProvider({ children }) {
       const order = s.orders.find(o => o.id === orderId);
       if (!order) return s;
       const change = Math.max(0, paid - orderTotalOf(order));
-      const orders = s.orders.map(o => o.id===orderId ? { ...o, paymentStatus:'PAID', paymentMethod:method, paid, change, status:'PAID', paidAt:new Date().toISOString(), updatedAt:new Date().toISOString() } : o);
+      const orders = s.orders.map(o => o.id===orderId ? { ...o, paymentStatus:'PAID', paymentMethod:method, paid, change, status:'PAID', paidAt:new Date().toISOString(), updatedAt:new Date().toISOString(), isSynced:false, clientUpdatedAt:Date.now() } : o);
       const tables = s.tables.map(t => t.currentOrderId === orderId ? { ...t, status:'DIRTY', currentOrderId:undefined } : t);
       return { ...s, orders, tables };
     }),
@@ -3763,6 +3792,17 @@ async function printReceipt(receipt, printerType) {
     alert(t('Printer ') + printerLabel + t(' belum dipilih.\n\nBuka menu Pengaturan → Printer Bluetooth untuk memilih printer terlebih dahulu.'));
     return;
   }
+  // ===== JALUR 1 — Native Capacitor BLE (APK): discovery service/characteristic DINAMIS
+  // memperbaiki "tidak ada characteristic print yang ditemukan" di HP kasir lain
+  const __mp = window.miaposPrinter;
+  if (__mp && __mp.getBlePlugin && __mp.getBlePlugin()) {
+    try {
+      const textN = formatReceiptESCPOS(receipt, printerType);
+      await __mp.printText(textN, saved && saved.name);
+      notifyPrintStatus({ ok: true, label: printerLabel, printer: saved.name || '' });
+      return;
+    } catch (eN) { /* lanjut jalur Web Bluetooth di bawah */ }
+  }
   if (!navigator.bluetooth) {
     alert(t('Browser tidak mendukung Web Bluetooth API.\nGunakan Chrome/Edge di Android atau desktop dengan HTTPS.\n\nAtau salin nota manual:'));
     prompt(t('Isi nota (') + printerType + t('):'), stripEsc(formatReceiptESCPOS(receipt, printerType)));
@@ -3818,6 +3858,19 @@ async function printReceipt(receipt, printerType) {
       hint = '\n\nPrinter terputus \u2014 nyalakan printer, dekatkan HP, lalu cetak lagi.';
     } else if (/characteristic/i.test(msg)) {
       hint = '\n\nPrinter tidak membuka layanan cetak \u2014 matikan & nyalakan printer, lalu coba lagi.';
+    }
+    // ===== JALUR 3 — fallback RawBT (Bluetooth Classic/SPP) kalau BLE total gagal
+    if (typeof __mp !== 'undefined' && __mp && __mp.printViaRawBT) {
+      try {
+        if (confirm(t('Cetak Bluetooth gagal: ' + msg + hint + '\n\n' + t('Kirim nota ke aplikasi RawBT (Bluetooth Classic)?')))) {
+          const okRaw = await __mp.printViaRawBT(formatReceiptESCPOS(receipt, printerType));
+          if (okRaw) {
+            notifyPrintStatus({ ok: true, label: printerLabel, printer: 'RawBT' });
+            return;
+          }
+          alert(t('RawBT tidak merespons. Pastikan aplikasi RawBT terpasang & dijadikan default, atau salin nota manual:'));
+        }
+      } catch (eR) {}
     }
     notifyPrintStatus({ ok: false, label: printerLabel, error: msg + hint, text: stripEsc(formatReceiptESCPOS(receipt, printerType)) });
   }
