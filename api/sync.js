@@ -1,6 +1,12 @@
 /* MIAPOS — API sinkron antar HP (Vercel Serverless + GitHub).
    Satu file JSON per akun di folder sync/ repo GitHub.
-   GET = tarik, PUT = kirim (deteksi konflik), DELETE = hapus. */
+   GET = tarik, PUT = kirim (merge aman by id), DELETE = hapus.
+
+   ANTI-HILANG PESANAN: PUT TIDAK MENIMPA seluruh file JSON dengan payload
+   mentah dari satu HP kasir. Pesanan (orders, archivedOrders, movements)
+   digabung berdasarkan id unik (Map by order.id), dan waktu acuan memakai
+   WAKTU SERVER (serverTimestamp) supaya perbedaan jam antar HP (clock drift)
+   tidak menghapus pesanan baru. */
 const crypto = require('crypto');
 
 const OWNER = process.env.VERCEL_GIT_REPO_OWNER || process.env.GITHUB_OWNER || '';
@@ -75,6 +81,68 @@ function readRawBody(req) {
   });
 }
 
+// ===== MERGE AMAN (by order.id) =====
+// waktu versi pesanan: clientUpdatedAt (ms) > updatedAt ISO; clock drift tidak dipakai
+// untuk MENGHAPUS, hanya untuk memilih versi — array tetap di-union, tidak ada yang hilang.
+function orderTsOf(o) {
+  if (!o || typeof o !== 'object') return 0;
+  const c = Number(o.clientUpdatedAt);
+  if (Number.isFinite(c) && c > 0) return c;
+  const t = Date.parse(o.updatedAt || o.paidAt || o.createdAt || '');
+  return Number.isFinite(t) ? t : 0;
+}
+
+function pickNewerObj(a, b) {
+  const ta = orderTsOf(a), tb = orderTsOf(b);
+  if (ta !== tb) return ta > tb ? a : b;
+  return b; // seri -> versi baru (payload terkini) menang
+}
+
+// gabung daftar ber-id: UNION penuh, tidak ada entri yang dibuang
+function mergeListById(prevList, nextList) {
+  const map = new Map();
+  (Array.isArray(prevList) ? prevList : []).forEach((x) => { if (x && x.id) map.set(x.id, x); });
+  (Array.isArray(nextList) ? nextList : []).forEach((x) => {
+    if (!x || !x.id) return;
+    const old = map.get(x.id);
+    map.set(x.id, old ? pickNewerObj(x, old) : x);
+  });
+  return Array.from(map.values());
+}
+
+// tombstone (penanda hapus) digabung: ambil timestamp terbaru per id
+function mergeTombstones(prevT, nextT) {
+  const out = {};
+  const both = [prevT, nextT];
+  both.forEach((src) => {
+    if (!src || typeof src !== 'object') return;
+    Object.keys(src).forEach((listName) => {
+      const m = src[listName];
+      if (!m || typeof m !== 'object') return;
+      const cur = out[listName] || {};
+      Object.keys(m).forEach((id) => {
+        if (!cur[id] || String(m[id]) > String(cur[id])) cur[id] = m[id];
+      });
+      out[listName] = cur;
+    });
+  });
+  return out;
+}
+
+// gabungkan store lama (di cloud) + store baru (dari HP) — pesanan tidak pernah dibuang
+function mergeStoreSafe(prevStore, nextStore) {
+  if (!prevStore || typeof prevStore !== 'object') return nextStore;
+  if (!nextStore || typeof nextStore !== 'object') return nextStore;
+  const out = Object.assign({}, nextStore);
+  out.orders = mergeListById(prevStore.orders, nextStore.orders);
+  out.archivedOrders = mergeListById(prevStore.archivedOrders, nextStore.archivedOrders);
+  out.movements = mergeListById(prevStore.movements, nextStore.movements);
+  out.lastArchiveDate = String(nextStore.lastArchiveDate || '') >= String(prevStore.lastArchiveDate || '')
+    ? nextStore.lastArchiveDate : prevStore.lastArchiveDate;
+  out.tombstones = mergeTombstones(prevStore.tombstones, nextStore.tombstones);
+  return out;
+}
+
 module.exports = async (req, res) => {
   // CORS: APK Android memanggil API ini lintas origin
   try {
@@ -120,10 +188,14 @@ module.exports = async (req, res) => {
       if (!authOk(req, data)) {
         return json(res, 401, { ok: false, error: accPassHeader(req) ? 'ACC_PASS_SALAH' : 'PERLU_KEY' });
       }
-      return json(res, 200, { ok: true, data: data, sha: sha, updatedAt: (data && data.updatedAt) || '' });
+      return json(res, 200, {
+        ok: true, data: data, sha: sha,
+        updatedAt: (data && data.updatedAt) || '',
+        serverTimestamp: new Date().toISOString()
+      });
     }
 
-    // ===== KIRIM (PUT) =====
+    // ===== KIRIM (PUT) — MERGE by order.id, bukan timpa total =====
     if (req.method === 'PUT') {
       const body = await readRawBody(req);
       if (!body || typeof body !== 'object' || Array.isArray(body) || !body.store) {
@@ -132,63 +204,31 @@ module.exports = async (req, res) => {
       if (!body.acc || !/^[0-9]{8,20}$/.test(String(body.acc.phone || ''))) {
         return json(res, 400, { ok: false, error: 'ACC_TIDAK_VALID' });
       }
-      // ===== MERGE by ORDER ID (anti-hilang) =====
-      // Jangan timpa seluruh store dgn payload satu HP: pesanan HP lain yang sudah
-      // ada di server WAJIB tetap hidup. Acuan versi per pesanan = clientUpdatedAt;
-      // server mencatat waktu pertama melihat tiap pesanan (orderTs) supaya urutan
-      // aman dari clock-drift antar HP kasir.
-      function orderKeyTs(o) {
-        var c = Number((o && o.clientUpdatedAt) || 0);
-        if (c) return c;
-        return Date.parse((o && (o.updatedAt || o.paidAt || o.createdAt)) || '') || 0;
-      }
-      function mergeOrdersById(listServer, listIncoming) {
-        var map = {}, order = [];
-        (listServer || []).forEach(function (o) {
-          if (o && o.id && !map[o.id]) { map[o.id] = o; order.push(o.id); }
-        });
-        (listIncoming || []).forEach(function (o) {
-          if (!o || !o.id) return;
-          var cur = map[o.id];
-          if (!cur) { map[o.id] = o; order.push(o.id); }
-          else if (orderKeyTs(o) >= orderKeyTs(cur)) map[o.id] = o; // versi terbaru menang
-        });
-        return order.map(function (id) { return map[id]; });
-      }
-      var serverNow = Date.now();
-      var exStore = (existing && existing.store) || {};
-      var mergedStore = body.store;
-      if (existing && exStore) {
-        mergedStore = Object.assign({}, exStore, body.store);
-        mergedStore.orders = mergeOrdersById(exStore.orders, body.store.orders);
-        mergedStore.archivedOrders = mergeOrdersById(exStore.archivedOrders, body.store.archivedOrders);
-      }
-      var orderTs = Object.assign({}, (existing && existing.orderTs) || {});
-      ((mergedStore && mergedStore.orders) || []).concat((mergedStore && mergedStore.archivedOrders) || []).forEach(function (o) {
-        if (o && o.id && !orderTs[o.id]) orderTs[o.id] = serverNow; // waktu SERVER, bukan jam HP
-      });
-      const payload = {
-        v: 2,
-        acc: body.acc,
-        store: mergedStore,
-        orderTs: orderTs,
-        deviceId: String(body.deviceId || '').slice(0, 40),
-        updatedAt: new Date().toISOString()
-      };
-      const content = Buffer.from(JSON.stringify(payload)).toString('base64');
 
+      // selalu baca file lama dulu supaya bisa digabung (merge), bukan ditimpa
       let sha = (url.searchParams.get('base') || '').replace(/[^a-f0-9]/g, '');
       let existing = null;
-      if (!sha || !keyOk(req)) {
-        const ex = await gh(base + '?ref=' + encodeURIComponent(BRANCH));
-        if (ex.ok && ex.body && ex.body.sha) {
-          if (!sha) sha = ex.body.sha;
-          try { existing = JSON.parse(Buffer.from((ex.body && ex.body.content) || '', 'base64').toString('utf8')); } catch (e) { existing = null; }
-        }
+      const ex = await gh(base + '?ref=' + encodeURIComponent(BRANCH));
+      if (ex.ok && ex.body && ex.body.sha) {
+        if (!sha) sha = ex.body.sha;
+        try { existing = JSON.parse(Buffer.from((ex.body && ex.body.content) || '', 'base64').toString('utf8')); } catch (e) { existing = null; }
       }
       if (existing && !authOk(req, existing)) {
         return json(res, 401, { ok: false, error: accPassHeader(req) ? 'ACC_PASS_SALAH' : 'PERLU_KEY' });
       }
+
+      // waktu server = acuan tunggal (tanpa clock drift antar HP kasir)
+      const serverIso = new Date().toISOString();
+      const mergedStore = mergeStoreSafe(existing && existing.store, body.store);
+      const payload = {
+        v: 3,
+        acc: body.acc,
+        store: mergedStore,
+        deviceId: String(body.deviceId || '').slice(0, 40),
+        updatedAt: serverIso,
+        serverTimestamp: serverIso
+      };
+      const content = Buffer.from(JSON.stringify(payload)).toString('base64');
 
       const p = await gh(base, {
         method: 'PUT',
@@ -200,7 +240,12 @@ module.exports = async (req, res) => {
         })
       });
       if (p.ok) {
-        return json(res, 200, { ok: true, sha: (p.body && p.body.content && p.body.content.sha) || '', updatedAt: payload.updatedAt });
+        return json(res, 200, {
+          ok: true,
+          sha: (p.body && p.body.content && p.body.content.sha) || '',
+          updatedAt: payload.updatedAt,
+          serverTimestamp: payload.serverTimestamp
+        });
       }
       if (p.status === 409 || p.status === 422) {
         const ex2 = await gh(base + '?ref=' + encodeURIComponent(BRANCH));

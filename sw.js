@@ -1,7 +1,7 @@
 /* MIAPOS service worker — auto-update network-first + cache offline. */
 
 
-const CACHE = 'miapos-v2.38-r1';
+const CACHE = 'miapos-v2.39-r1';
 
 const CORE = [
   './',
@@ -16,7 +16,10 @@ const CORE = [
   './lib/babel.min.js',
   './lib/tailwind.js',
   './lib/lucide.min.js',
-  './lib/qrcode.min.js'
+  './lib/qrcode.min.js',
+  './lib/miapos-printer.js',
+  './lib/zxing.min.js',
+  './lib/miapos-barcode.js'
 ];
 
 self.addEventListener('install', (e) => {

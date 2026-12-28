@@ -1,6 +1,8 @@
 # Build APK otomatis (GitHub Actions):
 #   - Jalankan manual: tab Actions -> "Build APK" -> Run workflow.
-#   - Atau push tag versi (contoh: v2.30) -> APK otomatis masuk tab Releases.
+#   - Atau push tag versi (contoh: v2.39) -> APK otomatis masuk tab Releases.
+# Cetak nota = Bluetooth Classic SPP native (cordova-plugin-bluetooth-serial,
+# window.bluetoothSerial) — 100% kode di dalam APK, tanpa RawBT / aplikasi pihak ketiga.
 name: Build APK
 
 on:
@@ -52,11 +54,17 @@ jobs:
           cp index.html miapos.html manifest.json favicon.ico icon-192.png icon-512.png www/
           cp -r lib www/lib
           cp icon-512.png assets/icon.png
-          npm i --no-audit --no-fund @capacitor/core@6.2.4 @capacitor/cli@6.2.4 @capacitor/android@6.2.4 @capacitor/app@^6 @capacitor/status-bar@^6 @capacitor-community/bluetooth-le@^6
+          # Coba 2x: kadang koneksi npm di runner putus (penyebab workflow gagal acak)
+          npm i --no-audit --no-fund @capacitor/core@6.2.4 @capacitor/cli@6.2.4 @capacitor/android@6.2.4 @capacitor/app@^6 @capacitor/status-bar@^6 \
+            || npm i --no-audit --no-fund @capacitor/core@6.2.4 @capacitor/cli@6.2.4 @capacitor/android@6.2.4 @capacitor/app@^6 @capacitor/status-bar@^6
           npx cap init "Miapos" "com.morgvn.miapos" --web-dir www
           npx cap add android
-          # Plugin BLE native WAJIB terpasang sebelum cap sync (cetak thermal semua Android)
-          npm i --no-audit --no-fund @capacitor-community/bluetooth-le
+          # Ganti plugin BLE lama dengan plugin Bluetooth Classic SPP (WAJIB sebelum cap sync):
+          npm uninstall @capacitor-community/bluetooth-le || true
+          npm install cordova-plugin-bluetooth-serial cordova-plugin-android-permissions --no-audit --no-fund \
+            || npm install cordova-plugin-bluetooth-serial cordova-plugin-android-permissions --no-audit --no-fund
+          # Hapus warna ikon bawaan template biar tidak tabrakan dengan android-res (biang error "Duplicate resources")
+          rm -f android/app/src/main/res/values/ic_launcher_background.xml
           cp -r android-res/. android/app/src/main/res/
           python3 patch_splash.py android/app/src/main/res/values/styles.xml
           python3 -c "import io;p='android/app/src/main/AndroidManifest.xml';s=io.open(p,encoding='utf-8').read();x=io.open('manifest-extra.xml',encoding='utf-8').read();io.open(p,'w',encoding='utf-8').write(s.replace('</manifest>', x+'</manifest>') if x not in s else s)"
@@ -68,7 +76,10 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          # RAM besar untuk Gradle + coba 2x kalau runner kehabisan memori (biar tidak gagal acak)
+          export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+          ./gradlew assembleRelease --no-daemon \
+            || ./gradlew assembleRelease --no-daemon
 
       - name: Tanda tangani APK
         env:

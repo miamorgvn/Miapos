@@ -22,6 +22,7 @@
 <script src="lib/lucide.min.js"></script>
 <script src="lib/qrcode.min.js"></script>
 <script src="lib/zxing.min.js"></script>
+<script src="cordova.js"></script>
 <script src="lib/miapos-printer.js"></script>
 <script src="lib/miapos-barcode.js"></script>
 <style>
@@ -472,106 +473,11 @@ const MD_THEME_KEYS = ['emerald','royal','pink','charcoal'];
     } catch (e) {}
   } catch (e) {}
 })();
-// ===== NATIVE BRIDGE 2: printer Bluetooth via plugin BLE =====
-// WebView APK tidak punya Web Bluetooth API, jadi navigator.bluetooth
-// dipasok dari plugin @capacitor-community/bluetooth-le (di browser: skip).
-(function () {
-  try {
-    if (navigator.bluetooth) return;
-    var PB = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BluetoothLe;
-    if (!PB) return;
-    var bleReady = PB.initialize({ androidNeverForLocation: true }).catch(function () {});
-    function miaDataView(v) {
-      if (v instanceof DataView) return v;
-      return new DataView(v.buffer, v.byteOffset, v.byteLength);
-    }
-    function MiaChar(devId, svcUuid, c) {
-      this.uuid = c.uuid;
-      this.properties = {
-        write: !!(c.properties && c.properties.write),
-        writeWithoutResponse: !!(c.properties && c.properties.writeWithoutResponse),
-        read: !!(c.properties && c.properties.read),
-        notify: !!(c.properties && c.properties.notify)
-      };
-      this._dev = devId; this._svc = String(svcUuid); this._ch = c.uuid;
-    }
-    MiaChar.prototype.writeValueWithoutResponse = function (v) {
-      return PB.writeWithoutResponse({ deviceId: this._dev, service: this._svc, characteristic: this._ch, value: miaDataView(v) });
-    };
-    MiaChar.prototype.writeValueWithResponse = function (v) {
-      return PB.write({ deviceId: this._dev, service: this._svc, characteristic: this._ch, value: miaDataView(v) });
-    };
-    MiaChar.prototype.writeValue = function (v) { return this.writeValueWithResponse(v); };
-    function MiaServer(devId) { this._dev = devId; }
-    MiaServer.prototype.getPrimaryService = function (svc) {
-      var devId = this._dev, s = String(svc);
-      return PB.getCharacteristics({ deviceId: devId, service: s }).then(function (r) {
-        var chars = (r && r.characteristics) || [];
-        if (!chars.length) throw new Error('Characteristic printer tidak ditemukan');
-        return {
-          getCharacteristics: function () {
-            return Promise.resolve(chars.map(function (c) { return new MiaChar(devId, s, c); }));
-          }
-        };
-      });
-    };
-    function MiaGatt(devId) { this._devId = devId; this._connected = false; this._server = null; }
-    Object.defineProperty(MiaGatt.prototype, 'connected', { get: function () { return this._connected; } });
-    MiaGatt.prototype.connect = function () {
-      var self = this;
-      if (this._connected && this._server) return Promise.resolve(this._server);
-      return PB.connect({ deviceId: this._devId, onDisconnect: function () {
-        self._connected = false;
-        try { window.dispatchEvent(new CustomEvent('miapos-bt-drop', { detail: self._devId })); } catch (e) {}
-      } }).then(function () {
-        self._connected = true;
-        if (!self._server) self._server = new MiaServer(self._devId);
-        return self._server;
-      });
-    };
-    MiaGatt.prototype.disconnect = function () {
-      this._connected = false;
-      try { return PB.disconnect({ deviceId: this._devId }); } catch (e) { return Promise.resolve(); }
-    };
-    navigator.bluetooth = {
-      requestDevice: function (opts) {
-        return bleReady.then(function () {
-          var want = (opts && opts.filters && opts.filters[0] && opts.filters[0].name) ? String(opts.filters[0].name) : '';
-          var optionalServices = (opts && opts.optionalServices && opts.optionalServices.length) ? opts.optionalServices : ['000018f0-0000-1000-8000-00805f9b34fb','00001101-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','49535343-fe7d-4ae5-8fa9-9fafd205e455'];
-          // Rantai percobaan: nama persis → awalan nama (nama printer sering beda dikit) → tampilkan semua device
-          var tries = [];
-          if (opts && opts.acceptAllDevices) tries.push({ acceptAllDevices: true, optionalServices: optionalServices });
-          else {
-            if (want) {
-              tries.push({ name: want, optionalServices: optionalServices });
-              tries.push({ namePrefix: want.slice(0, Math.max(4, want.length - 2)), optionalServices: optionalServices });
-            }
-            tries.push({ acceptAllDevices: true, optionalServices: optionalServices });
-          }
-          function tryAt(i) {
-            if (i >= tries.length) throw new Error('Tidak ada printer ditemukan');
-            return PB.requestDevice(tries[i]).catch(function (err) {
-              if (i + 1 < tries.length) return tryAt(i + 1);
-              throw err;
-            });
-          }
-          return tryAt(0);
-        }).then(function (d) {
-          if (!d || !d.deviceId) throw new Error('NotFoundError');
-          var gatt = new MiaGatt(d.deviceId);
-          return { id: d.deviceId, deviceId: d.deviceId, name: d.name || '', gatt: gatt };
-        });
-      },
-      // Reconnect senyap ke printer tersimpan (hanya APK) — tanpa dialog
-      __connectSaved: function (deviceId, name) {
-        var gatt = new MiaGatt(deviceId);
-        return gatt.connect().then(function () {
-          return { id: deviceId, deviceId: deviceId, name: name || '', gatt: gatt };
-        });
-      }
-    };
-  } catch (e) {}
-})();
+// ===== CETAK BLUETOOTH: SPP NATIVE =====
+// WebView APK tidak pakai Web Bluetooth lagi. Pencetakan nota lewat plugin
+// native cordova-plugin-bluetooth-serial (window.bluetoothSerial) yang diatur
+// lib/miapos-printer.js: daftar printer, auto-connect, antrean cetak anti
+// tabrakan, kirim byte ESC/POS, notifikasi "Nota Berhasil Dicetak".
 function themeMainHex() {
   try {
     var el = document.documentElement;
@@ -1021,7 +927,7 @@ const STORAGE_KEY = 'miapos-store-v4';
 const LEGACY_STORAGE_KEY = 'miapos-store-v3';
 
 // ===== PEMBARUAN OTOMATIS + SERVER SINKRON (APK) =====
-var MIAPOS_VERSION = '2.38';
+var MIAPOS_VERSION = '2.39';
 var MIA_RELEASE_REPO = 'miamorgvn/Miapos';
 var MIA_SERVER_URL = '';
 (function () {
@@ -1245,6 +1151,25 @@ function syncTsOrder(o) {
 }
 function syncTsEnt(x) { return x.updatedAt || x.createdAt || ''; }
 function syncTsMove(m) { return m.createdAt || m.date || ''; }
+// Gabungkan pesanan by Order ID: pesanan lokal yang belum tersinkron (isSynced:false)
+// TIDAK BOLEH tertimpa/terhapus oleh versi lama dari server (anti-hilang saat sync).
+function unionOrders(localOrders, remoteOrders) {
+  var map = {}, order = [];
+  (localOrders || []).forEach(function (o) {
+    if (!o || !o.id) return;
+    if (!map[o.id]) { map[o.id] = o; order.push(o.id); }
+  });
+  (remoteOrders || []).forEach(function (o) {
+    if (!o || !o.id) return;
+    var cur = map[o.id];
+    if (!cur) { map[o.id] = o; order.push(o.id); return; }
+    if (cur.isSynced === false) return; // lokal belum masuk server -> lokal menang
+    if (syncTsOrder(o) > syncTsOrder(cur)) map[o.id] = o;
+  });
+  var out = [];
+  for (var i = 0; i < order.length; i++) out.push(map[order[i]]);
+  return out;
+}
 function syncAlive(tomb, listName, list) {
   var tt = tomb[listName] || {};
   return (list || []).filter(function (x) {
@@ -1339,8 +1264,8 @@ var SyncNet = {
       tables: unionById([syncAlive(tomb, 'tables', localP && localP.tables), syncAlive(tomb, 'tables', remoteP && remoteP.tables)], syncTsEnt),
       products: unionById([syncAlive(tomb, 'products', localP && localP.products), syncAlive(tomb, 'products', remoteP && remoteP.products)], syncTsEnt),
       materials: unionById([syncAlive(tomb, 'materials', localP && localP.materials), syncAlive(tomb, 'materials', remoteP && remoteP.materials)], syncTsEnt),
-      orders: unionById([localP && localP.orders, remoteP && remoteP.orders], syncTsOrder),
-      archivedOrders: unionById([localP && localP.archivedOrders, remoteP && remoteP.archivedOrders], syncTsOrder),
+      orders: unionOrders(localP && localP.orders, remoteP && remoteP.orders),
+      archivedOrders: unionOrders(localP && localP.archivedOrders, remoteP && remoteP.archivedOrders),
       movements: unionById([localP && localP.movements, remoteP && remoteP.movements], syncTsMove),
       lastArchiveDate: (((remoteP && remoteP.lastArchiveDate) || '') > ((localP && localP.lastArchiveDate) || '')) ? (remoteP && remoteP.lastArchiveDate) : (localP && localP.lastArchiveDate),
       tombstones: tomb
@@ -1525,6 +1450,55 @@ function applyRollover(state) {
   return next;
 }
 
+// ===== ANTI-HILANG PESANAN: SIMPAN LOKAL DULU, SYNC BELAKANGAN =====
+var ORDERS_SNAP_LS = 'miapos-orders-snap';
+function ordersSnapLoad() { try { return JSON.parse(localStorage.getItem(ORDERS_SNAP_LS) || '{}') || {}; } catch (e) { return {}; } }
+function ordersSnapSave(snap) { try { localStorage.setItem(ORDERS_SNAP_LS, JSON.stringify(snap)); } catch (e) {} }
+// tanda tangan pesanan TANPA field isSynced/clientUpdatedAt (biar perubahan flag tidak dianggap edit)
+function orderSig(o) { var c = Object.assign({}, o); delete c.isSynced; delete c.clientUpdatedAt; return JSON.stringify(c); }
+// Pesanan yang baru dibuat/diubah (beda dari snapshot) otomatis jadi isSynced:false
+function markUnsyncedOrders(state) {
+  var snap = ordersSnapLoad();
+  var nowMs = Date.now();
+  var changed = false;
+  var walk = function (list) {
+    return (list || []).map(function (o) {
+      if (!o || !o.id) return o;
+      var sig = orderSig(o);
+      if (snap[o.id] === sig) return o;
+      snap[o.id] = sig;
+      changed = true;
+      return Object.assign({}, o, { isSynced: false, clientUpdatedAt: nowMs });
+    });
+  };
+  var orders = walk(state.orders);
+  var archived = walk(state.archivedOrders);
+  if (changed) {
+    var keep = {};
+    (state.orders || []).forEach(function (o) { if (o && o.id) keep[o.id] = 1; });
+    (state.archivedOrders || []).forEach(function (o) { if (o && o.id) keep[o.id] = 1; });
+    var pruned = {};
+    Object.keys(snap).forEach(function (id) { if (keep[id]) pruned[id] = snap[id]; });
+    ordersSnapSave(pruned);
+  }
+  return { orders: orders, archived: archived, changed: changed };
+}
+// Simpan pesanan BARU ke localStorage secara sinkron SEBELUM cetak nota / kirim ke server
+function persistOrderNow(order) {
+  if (!order || !order.id) return;
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    var st = JSON.parse(raw);
+    if (!st || !st.settings) return;
+    var list = (st.orders || []).filter(function (o) { return o && o.id !== order.id; });
+    list.push(order);
+    st.orders = list;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+    if (st.account && st.account.phone) saveAccSnapshot(st.account.phone, st);
+  } catch (e) {}
+}
+
 function AppProvider({ children }) {
   const [state, setState] = React.useState(() => {
     let loaded;
@@ -1607,7 +1581,16 @@ function AppProvider({ children }) {
     // (Dulu flag-nya TRUE permanen sampai reload — kalau reload gagal/dipulihkan
     //  dari cache, semua simpanan mati sepanjang sesi = pesanan hilang saat close.)
     if (window.__MIAPOS_ACC_SWITCH && (Date.now() - window.__MIAPOS_ACC_SWITCH) < 2000) return;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+    // ANTI-HILANG: pesanan yang baru dibuat/diubah ditandai isSynced:false
+    // sebelum ditulis ke localStorage (hasil tarikan server tidak ditandai ulang)
+    var toSave = state;
+    try {
+      if (!SyncNet._applying) {
+        var mUnsync = markUnsyncedOrders(state);
+        if (mUnsync.changed) toSave = Object.assign({}, state, { orders: mUnsync.orders, archivedOrders: mUnsync.archived });
+      }
+    } catch (e) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave)); } catch(e) {}
     // AKUN: snapshot data usaha per akun
     try { if (state.account && state.account.phone) saveAccSnapshot(state.account.phone, state); } catch(e) {}
     // JARING PENGAMAN: salinan cadangan bergulir, dipakai kalau data utama hilang
@@ -1804,6 +1787,8 @@ function AppProvider({ children }) {
         });
       });
       const tables = table ? state.tables.map(t => t.id === table.id ? { ...t, status:'OCCUPIED', currentOrderId:order.id } : t) : state.tables;
+      // ANTI-HILANG: pesanan masuk localStorage dulu, baru ke state & sync/cetak
+      persistOrderNow(order);
       setState(s => ({ ...s, orders:[...s.orders, order], materials:newMaterials, movements:newMovements, tables }));
       setCart([]); setCartTableId(undefined); setCartOrderType('DINE_IN');
       if (bcRef.current) bcRef.current.postMessage({ type:'ORDER_NEW', outletId:order.outletId, payload:order });
@@ -1847,6 +1832,8 @@ function AppProvider({ children }) {
         });
       });
       const tables = table ? state.tables.map(t => t.id === table.id ? { ...t, status:'OCCUPIED', currentOrderId:order.id } : t) : state.tables;
+      // ANTI-HILANG: pesanan masuk localStorage dulu, baru ke state & sync/cetak
+      persistOrderNow(order);
       setState(s => ({ ...s, orders:[...s.orders, order], materials:newMaterials, movements:newMovements, tables }));
       setCart([]); setCartTableId(undefined); setCartOrderType('DINE_IN');
       if (bcRef.current) bcRef.current.postMessage({ type:'ORDER_NEW', outletId:order.outletId, payload:order });
@@ -2372,7 +2359,7 @@ function Sidebar({ active, onChange }) {
         ),
         React.createElement('div', null,
           React.createElement('span', { className:'text-sm font-bold text-white' }, 'Miapos'),
-          React.createElement('p', { className:'text-[10px] text-slate-400' }, 'FF&B Suite v2.35B Suite v2.36')
+          React.createElement('p', { className:'text-[10px] text-slate-400' }, 'F&B Suite v2.39')
         )
       ),
       NAV.map(item => React.createElement(React.Fragment, { key: item.key },
@@ -3500,113 +3487,15 @@ function CategoryModal({ onClose, onSave }) {
   );
 };
 
-// ===== BLUETOOTH PRINTER =====
-const PRINTER_STORAGE_KEY = 'miapos-printers';
-const _printerDeviceCache = {}; // device BLE per slot (kasir/dapur) — dual print
-
-function getPrinters() {
-  try { return JSON.parse(localStorage.getItem(PRINTER_STORAGE_KEY) || '{}') || {}; } catch(e) { return {}; }
-}
-function setPrinter(type, device) {
-  const printers = getPrinters();
-  if (device) {
-    printers[type] = { id: device.id, name: device.name, savedAt: new Date().toISOString() };
-  } else {
-    delete printers[type];
-  }
-  try { localStorage.setItem(PRINTER_STORAGE_KEY, JSON.stringify(printers)); } catch (e) {}
-}
-
-// Status koneksi BLE live per slot (bukan cuma "tersimpan")
-function miaBleLive(type) {
-  const d = _printerDeviceCache[type];
-  return !!(d && d.gatt && d.gatt.connected);
-}
-// Sambung senyap ke printer tersimpan tanpa dialog (APK only; di browser skip)
-async function miaBleReconnectSaved(type) {
-  const saved = getPrinters()[type];
-  if (!saved || !saved.id) return null;
-  if (miaBleLive(type)) return _printerDeviceCache[type];
-  if (!navigator.bluetooth || !navigator.bluetooth.__connectSaved) return null;
-  try {
-    const device = await navigator.bluetooth.__connectSaved(saved.id, saved.name);
-    _printerDeviceCache[type] = device;
-    return device;
-  } catch (e) { return null; }
-}
-
-async function connectPrinter(type) {
-  if (!navigator.bluetooth) {
-    alert('Browser tidak mendukung Web Bluetooth. Gunakan Chrome/Edge di Android atau desktop.\n\nPastikan HTTPS aktif.');
-    return null;
-  }
-  try {
-    const device = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb', '00001101-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455']
-    });
-    setPrinter(type, { id: device.id, name: device.name || 'Printer ' + type });
-    _printerDeviceCache[type] = device; // Cache untuk auto-print
-    try { await device.gatt.connect(); } catch (e2) {} // langsung nyambung setelah dipilih
-    return device;
-  } catch (e) {
-    if (e.name !== 'NotFoundError') {
-      alert('Gagal pilih printer: ' + e.message);
-    }
-    return null;
-  }
-}
-
-async function printText(device, text) {
-  const services = ['000018f0-0000-1000-8000-00805f9b34fb', '00001101-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb', '0000ff00-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2'];
-  let characteristic = null;
-  for (const svc of services) {
-    try {
-      const server = await device.gatt.connect();
-      const service = await server.getPrimaryService(svc);
-      const chars = await service.getCharacteristics();
-      if (chars && chars.length > 0) {
-        // Cari characteristic yang bisa write
-        characteristic = chars.find(c => c.properties.write || c.properties.writeWithoutResponse) || chars[0];
-        break;
-      }
-    } catch (e) { /* try next */ }
-  }
-  if (!characteristic) throw new Error('Tidak ada characteristic print yang ditemukan');
-
-  const encoder = new TextEncoder();
-  const data = encoder.encode(text);
-  // ESC/POS init + print
-  const init = new Uint8Array([0x1B, 0x40]); // ESC @ = init printer
-  const cut = new Uint8Array([0x1D, 0x56, 0x00]); // GS V 0 = cut paper
-
-  const fullData = new Uint8Array(init.length + data.length + cut.length);
-  fullData.set(init, 0);
-  fullData.set(data, init.length);
-  fullData.set(cut, init.length + data.length);
-
-  // Split menjadi chunk 100 bytes + RETRY per chunk + pause (printer thermal murah sering gagal tanpa jeda)
-  const chunkSize = 100;
-  const pause = (ms) => new Promise(r => setTimeout(r, ms));
-  let useResponse = !characteristic.properties.writeWithoutResponse;
-  for (let i = 0; i < fullData.length; i += chunkSize) {
-    const chunk = fullData.slice(i, i + chunkSize);
-    let ok = false, lastErr = null;
-    for (let attempt = 0; attempt < 2 && !ok; attempt++) {
-      try {
-        if (useResponse) await characteristic.writeValueWithResponse(chunk);
-        else await characteristic.writeValueWithoutResponse(chunk);
-        ok = true;
-      } catch (we) {
-        lastErr = we;
-        if (!useResponse && characteristic.properties.write) { useResponse = true; continue; } // fallback write-with-response
-        await pause(120);
-      }
-    }
-    if (!ok) throw new Error('Gagal kirim data ke printer: ' + ((lastErr && lastErr.message) || lastErr));
-    await pause(15);
-  }
-  return true;
+// ===== BLUETOOTH PRINTER (SPP native lewat window.miaposPrinter) =====
+// Semua tombol cetak lewat satu pintu: printReceipt() -> window.miaposPrinter.print()
+// Penyimpanan printer (localStorage 'miapos_kasir_mac'), antrean anti tabrakan
+// (printQueue + isPrinting), auto-connect & kirim ESC/POS ditangani lib/miapos-printer.js.
+function printErrText(m) {
+  var s = String(m || '');
+  if (s === 'PRINTER_BELUM_DIPILIH') return t('Printer belum dipilih. Buka Pengaturan → Nota & Printer, pilih printer kasir dulu.');
+  if (s === 'PLUGIN_TIDAK_TERPASANG') return t('Plugin cetak belum siap — buka ulang aplikasi.');
+  return s;
 }
 
 // ===== RESTO INFO STORAGE =====
@@ -3671,7 +3560,7 @@ function formatReceiptESCPOS(receipt, type) {
 
   // ===== HEADER =====
   if (type === 'dapur' || type === 'dapur-tambahan') {
-    const headStr = type === 'dapur-tambahan' ? 'DAPUR - TAMBAHAN' : 'DAPUR';
+    const headStr = type === 'dapur-tambahan' ? 'TIKET DAPUR - TAMBAHAN' : 'TIKET DAPUR';
     const headPad = Math.max(0, Math.floor((W - headStr.length) / 2));
     lines.push(TALL + ' '.repeat(headPad) + headStr + NORMAL);
   } else {
@@ -3702,10 +3591,11 @@ function formatReceiptESCPOS(receipt, type) {
 
   // ===== ITEM PESANAN =====
   if (type === 'dapur' || type === 'dapur-tambahan') {
+    // tiket dapur: huruf besar semua, tanpa harga
     receipt.items.forEach(it => {
-      const baseName = (it.name || '').split(' (')[0];
+      const baseName = ((it.name || '').split(' (')[0]).toUpperCase();
       lines.push(it.qty + ' ' + baseName);
-      if (it.notes) lines.push('  cat: ' + it.notes);
+      if (it.notes) lines.push('  CAT: ' + it.notes.toUpperCase());
     });
   } else {
     // Nota kasir
@@ -3781,99 +3671,33 @@ function notifyPrintStatus(detail) {
   try { window.dispatchEvent(new CustomEvent('miapos-print-status', { detail: detail })); } catch (e) {}
 }
 
+// Mode 1 Printer: struk kasir + tiket dapur jadi satu kertas, tinggal disobek
+function buildCombinedESCPOS(receipt) {
+  const sep = '--------------------------------';
+  return formatReceiptESCPOS(receipt, 'kasir') + '\n' + sep + '\n\n' + formatReceiptESCPOS(receipt, 'dapur');
+}
+
 async function printReceipt(receipt, printerType) {
   const pType = printerType === 'dapur-tambahan' ? 'dapur' : printerType;
   const printerLabel = (printerType === 'dapur' || printerType === 'dapur-tambahan') ? t('Dapur') : t('Kasir/Struk');
-  const printers = getPrinters();
-  const saved = printers[pType];
-  // Strip escape chars untuk display manual
-  const stripEsc = stripEscForPreview;
-  if (!saved) {
-    alert(t('Printer ') + printerLabel + t(' belum dipilih.\n\nBuka menu Pengaturan → Printer Bluetooth untuk memilih printer terlebih dahulu.'));
+  const lib = window.miaposPrinter;
+  // Mode 1 Printer: struk kasir langsung digabung tiket dapur di satu kertas
+  const text = (pType === 'kasir' && lib && lib.isSingleMode())
+    ? buildCombinedESCPOS(receipt)
+    : formatReceiptESCPOS(receipt, printerType);
+  if (!lib || !lib.available()) {
+    notifyPrintStatus({ ok: false, label: printerLabel, error: t('Cetak Bluetooth hanya jalan di aplikasi Android (APK). Di browser/PWA, salin teks nota di bawah lalu kirim manual.'), text: stripEscForPreview(text) });
     return;
   }
-  // ===== JALUR 1 — Native Capacitor BLE (APK): discovery service/characteristic DINAMIS
-  // memperbaiki "tidak ada characteristic print yang ditemukan" di HP kasir lain
-  const __mp = window.miaposPrinter;
-  if (__mp && __mp.getBlePlugin && __mp.getBlePlugin()) {
-    try {
-      const textN = formatReceiptESCPOS(receipt, printerType);
-      await __mp.printText(textN, saved && saved.name);
-      notifyPrintStatus({ ok: true, label: printerLabel, printer: saved.name || '' });
-      return;
-    } catch (eN) { /* lanjut jalur Web Bluetooth di bawah */ }
-  }
-  if (!navigator.bluetooth) {
-    alert(t('Browser tidak mendukung Web Bluetooth API.\nGunakan Chrome/Edge di Android atau desktop dengan HTTPS.\n\nAtau salin nota manual:'));
-    prompt(t('Isi nota (') + printerType + t('):'), stripEsc(formatReceiptESCPOS(receipt, printerType)));
+  if (!lib.getSaved()) {
+    notifyPrintStatus({ ok: false, label: printerLabel, error: printErrText('PRINTER_BELUM_DIPILIH'), text: stripEscForPreview(text) });
     return;
   }
-  try {
-    let device = _printerDeviceCache[pType];
-    if (device && device.gatt && device.gatt.connected) {
-      const text = formatReceiptESCPOS(receipt, printerType);
-      await printText(device, text);
-      notifyPrintStatus({ ok: true, label: printerLabel, printer: device.name || saved.name });
-      return;
-    }
-    if (device) {
-      try {
-        const text = formatReceiptESCPOS(receipt, printerType);
-        await printText(device, text);
-        notifyPrintStatus({ ok: true, label: printerLabel, printer: device.name || saved.name });
-        return;
-      } catch(e) {
-        // Sambung ulang gagal, lanjut ke pemilihan device
-        _printerDeviceCache[pType] = null;
-      }
-    }
-    // Reconnect senyap ke printer tersimpan (APK) — tanpa dialog, sekali jalan
-    device = await miaBleReconnectSaved(pType);
-    if (device) {
-      try {
-        const text = formatReceiptESCPOS(receipt, printerType);
-        await printText(device, text);
-        notifyPrintStatus({ ok: true, label: printerLabel, printer: device.name || saved.name });
-        return;
-      } catch (e2) { device = null; } // printer mati/jauh → lanjut pilih manual
-    }
-    device = await navigator.bluetooth.requestDevice({
-      filters: [{ name: saved.name }],
-      optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb', '00001101-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455']
-    }).catch(() => null);
-    if (!device) return; // pengguna membatalkan — bukan kegagalan cetak
-    _printerDeviceCache[pType] = device; // Cache untuk cetak berikutnya
-    const text = formatReceiptESCPOS(receipt, printerType);
-    await printText(device, text);
-    // popup konfirmasi menggantikan mode senyap
-    notifyPrintStatus({ ok: true, label: printerLabel, printer: device.name || saved.name });
-  } catch (e) {
-    _printerDeviceCache[pType] = null; // Hapus cache saat gagal
-    var msg = (e && e.message) ? e.message : String(e);
-    // Petunjuk perbaikan langsung di popup, biar gak nebak-nebak
-    var hint = '';
-    if (/Scan failed|Request device|requestDevice|permission|izin|BLUETOOTH|location/i.test(msg)) {
-      hint = '\n\nCara memperbaiki:\n\u2022 Pastikan Bluetooth & Lokasi (GPS) HP aktif\n\u2022 Dekatkan HP ke printer & pastikan printer menyala\n\u2022 Cek Pengaturan \u2192 Nota & Printer \u2192 sambung ulang printer';
-    } else if (/disconnect|unreachable|GATT|133|Timeout|timeout/i.test(msg)) {
-      hint = '\n\nPrinter terputus \u2014 nyalakan printer, dekatkan HP, lalu cetak lagi.';
-    } else if (/characteristic/i.test(msg)) {
-      hint = '\n\nPrinter tidak membuka layanan cetak \u2014 matikan & nyalakan printer, lalu coba lagi.';
-    }
-    // ===== JALUR 3 — fallback RawBT (Bluetooth Classic/SPP) kalau BLE total gagal
-    if (typeof __mp !== 'undefined' && __mp && __mp.printViaRawBT) {
-      try {
-        if (confirm(t('Cetak Bluetooth gagal: ' + msg + hint + '\n\n' + t('Kirim nota ke aplikasi RawBT (Bluetooth Classic)?')))) {
-          const okRaw = await __mp.printViaRawBT(formatReceiptESCPOS(receipt, printerType));
-          if (okRaw) {
-            notifyPrintStatus({ ok: true, label: printerLabel, printer: 'RawBT' });
-            return;
-          }
-          alert(t('RawBT tidak merespons. Pastikan aplikasi RawBT terpasang & dijadikan default, atau salin nota manual:'));
-        }
-      } catch (eR) {}
-    }
-    notifyPrintStatus({ ok: false, label: printerLabel, error: msg + hint, text: stripEsc(formatReceiptESCPOS(receipt, printerType)) });
-  }
+  // Antrean + auto-connect + notifikasi "Nota Berhasil Dicetak" ditangani modul printer.
+  // Tanpa pop-up konfirmasi, tanpa RawBT, tanpa aplikasi pihak ketiga (100% pure coding).
+  lib.print(text, { label: printerLabel }).catch(function (e) {
+    console.warn('Miapos: cetak gagal —', printErrText(e && e.message));
+  });
 }
 
 function stripEscForPreview(s) { return (s || '').replace(/\u001B!./g, '').replace(/\u001B./g, ''); }
@@ -7285,7 +7109,7 @@ function SettingsView({ onBack }) {
         )
       ),
       React.createElement('div', { className:'rounded-2xl bg-white border p-4 text-center text-xs text-slate-500 shadow-sm' },
-        React.createElement('p', { className:'font-semibold text-slate-900' }, 'Miapos FF&B Suite v2.35B Suite v2.36 · Python + C++ Engine'),
+        React.createElement('p', { className:'font-semibold text-slate-900' }, 'Miapos F&B Suite v2.39 · Python + C++ Engine'),
         React.createElement('p', { className:'mt-1' }, t('Sistem manajemen restoran terintegrasi (POS, KDS, Inventory, Reports, Multi-Outlet)')),
         React.createElement('p', { className:'mt-2' }, t('Data awal bersih: 0 transaksi · menu siap Anda isi sendiri'))
       ),
@@ -7518,157 +7342,195 @@ function RestoInfoCard({ onSaved }) {
 console.log('Miapos: RestoInfoCard ready');
 
 function PrinterManager() {
-  const [printers, setPrinters] = React.useState(getPrinters());
-  const [busy, setBusy] = React.useState({});
-  const [live, setLive] = React.useState(function () { return { kasir: miaBleLive('kasir'), dapur: miaBleLive('dapur') }; });
+  const [saved, setSaved] = React.useState(window.miaposPrinter ? window.miaposPrinter.getSaved() : null);
+  const [single, setSingle] = React.useState(window.miaposPrinter ? window.miaposPrinter.isSingleMode() : false);
+  const [connected, setConnected] = React.useState(false);
+  const [devices, setDevices] = React.useState([]);
+  const [loaded, setLoaded] = React.useState(false);
+  const [busy, setBusy] = React.useState(''); // 'paired' | 'scan' | 'connect'
+  const [q, setQ] = React.useState('');
   const { show } = useToast();
 
-  function refreshLive() { setLive({ kasir: miaBleLive('kasir'), dapur: miaBleLive('dapur') }); }
-  function labelOf(pt) { return pt === 'dapur' ? 'Dapur' : 'Kasir'; }
-  function setBusyPt(pt, v) {
-    setBusy(function (s) { const n = Object.assign({}, s); if (v) n[pt] = v; else delete n[pt]; return n; });
-  }
-
-  // AUTO-SAMBUNG: semua printer tersimpan langsung disambungkan lagi saat halaman dibuka (APK)
-  React.useEffect(function () {
-    let dead = false;
-    ['kasir', 'dapur'].forEach(function (pt) {
-      if (!getPrinters()[pt] || miaBleLive(pt)) return;
-      setBusyPt(pt, 'sambung');
-      miaBleReconnectSaved(pt).then(function (dev) {
-        if (dead) return;
-        setBusyPt(pt, null);
-        refreshLive();
-        if (dev) show('Printer ' + labelOf(pt) + ' nyambung otomatis' + (dev.name ? ' — ' + dev.name : ''));
-      });
+  React.useEffect(function() {
+    var alive = true;
+    if (!window.miaposPrinter) return;
+    window.miaposPrinter.whenReady().then(function(ok) {
+      if (!alive) return;
+      setSaved(window.miaposPrinter.getSaved());
+      setSingle(window.miaposPrinter.isSingleMode());
+      window.miaposPrinter.isConnected().then(function(c) { if (alive) setConnected(c); });
+      if (ok) refreshPaired();
     });
-    function onDrop() { setTimeout(refreshLive, 300); }
-    window.addEventListener('miapos-bt-drop', onDrop);
-    const iv = setInterval(refreshLive, 5000);
-    return function () { dead = true; window.removeEventListener('miapos-bt-drop', onDrop); clearInterval(iv); };
+    return function() { alive = false; };
   }, []);
 
-  async function handleConnect(type) {
-    setBusyPt(type, 'pilih');
-    try {
-      const device = await connectPrinter(type);
-      if (device) {
-        setPrinters(getPrinters());
-        refreshLive();
-        show('Printer ' + labelOf(type) + ' tersambung: ' + (device.name || 'Tanpa nama'));
-      }
-    } finally { setBusyPt(type, null); }
+  function errText(e) {
+    var m = String((e && e.message) || e || '');
+    if (m === 'PRINTER_BELUM_DIPILIH') return t('Printer belum dipilih');
+    if (m === 'PLUGIN_TIDAK_TERPASANG') return t('Plugin cetak belum siap — buka ulang aplikasi.');
+    return m;
   }
 
-  async function handleReconnect(type) {
-    setBusyPt(type, 'sambung');
-    try {
-      const device = await miaBleReconnectSaved(type);
-      refreshLive();
-      const nm = (getPrinters()[type] && getPrinters()[type].name) || 'printer';
-      if (device) show('Printer ' + labelOf(type) + ' tersambung lagi — ' + nm);
-      else show('Gagal nyambung ke ' + nm + ' — pastikan printer nyala & dekat, atau tekan Ganti untuk pilih ulang', 'error');
-    } finally { setBusyPt(type, null); }
+  function refreshPaired() {
+    if (!window.miaposPrinter) return;
+    setBusy('paired');
+    window.miaposPrinter.listPaired()
+      .then(function(list) {
+        setDevices(list || []);
+        setLoaded(true);
+        if (!list || list.length === 0) show(t('Belum ada printer terpasang di HP. Pasangkan printer di Pengaturan Bluetooth HP, atau pakai Scan Printer Baru.'), 'info');
+      })
+      .catch(function(e) { show(t('Gagal memuat daftar printer: ') + errText(e), 'error'); })
+      .finally(function() { setBusy(''); });
   }
 
-  function handleDisconnect(type) {
-    const d = _printerDeviceCache[type];
-    if (d && d.gatt) { try { d.gatt.disconnect(); } catch (e) {} }
-    _printerDeviceCache[type] = null;
-    setPrinter(type, null);
-    setPrinters(getPrinters());
-    refreshLive();
-    show('Printer ' + labelOf(type) + ' dilepas');
+  function scanNew() {
+    if (!window.miaposPrinter) return;
+    setBusy('scan');
+    window.miaposPrinter.scanUnpaired()
+      .then(function(list) {
+        setDevices(function(cur) {
+          var seen = {};
+          (cur || []).forEach(function(d) { seen[d.address] = true; });
+          var add = (list || []).filter(function(d) { return !seen[d.address]; });
+          return (cur || []).concat(add);
+        });
+        setLoaded(true);
+        show(t('Scan selesai — perangkat baru bertanda Belum Dipasangkan.'));
+      })
+      .catch(function(e) { show(t('Gagal scan: ') + errText(e), 'error'); })
+      .finally(function() { setBusy(''); });
+  }
+
+  function pick(d) {
+    if (!window.miaposPrinter) return;
+    setBusy('connect');
+    window.miaposPrinter.savePrinter(d.address, d.name);
+    setSaved(window.miaposPrinter.getSaved());
+    window.miaposPrinter.connectNow()
+      .then(function() { setConnected(true); show(t('Printer tersambung: ') + d.name); })
+      .catch(function(e) { setConnected(false); show(t('Tersimpan, tapi belum bisa menyambung: ') + errText(e), 'error'); })
+      .finally(function() { setBusy(''); });
+  }
+
+  function handleConnect() {
+    if (!window.miaposPrinter || !saved) return;
+    setBusy('connect');
+    window.miaposPrinter.connectNow()
+      .then(function() { setConnected(true); show(t('Printer tersambung: ') + saved.name); })
+      .catch(function(e) { setConnected(false); show(t('Gagal menyambung: ') + errText(e), 'error'); })
+      .finally(function() { setBusy(''); });
+  }
+
+  function handleForget() {
+    if (!window.miaposPrinter) return;
+    window.miaposPrinter.forgetPrinter();
+    setSaved(null); setConnected(false);
+    show(t('Printer dilepas'));
+  }
+
+  function toggleMode(on) {
+    if (!window.miaposPrinter) return;
+    window.miaposPrinter.setSingleMode(on);
+    setSingle(on);
   }
 
   function handleTestPrint(type) {
     const receipt = {
       number: 'TEST-' + Date.now(),
-      items: [{ name: 'Test Item', qty: 1, price: 10000 }],
+      items: [{ name: 'Test Item', qty: 1, price: 10000, notes: type === 'dapur' ? 'TES CATATAN DAPUR' : '' }],
       total: 10500, paid: 10500, change: 0,
-      method: 'TEST', serviceCharge: 500, discount: 0,
-      cashierName: 'Test', createdAt: new Date().toISOString(),
+      method: type === 'dapur' ? 'UNPAID' : 'TEST', serviceCharge: 500, discount: 0,
+      cashierName: 'Test', createdAt: new Date().toISOString(), queueNumber: nextQueueDisplay(),
     };
     printReceipt(receipt, type);
   }
 
-  const printerTypes = [
-    { key: 'kasir', label: 'Printer Struk (Kasir)', icon: 'printer', desc: 'Cetak struk pembayaran untuk customer' },
-    { key: 'dapur', label: 'Printer Dapur', icon: 'chef-hat', desc: 'Cetak nota pesanan untuk tim dapur' },
-  ];
+  const filtered = devices.filter(function(d) {
+    if (!q) return true;
+    var s = q.toLowerCase();
+    return (d.name || '').toLowerCase().indexOf(s) !== -1 || (d.address || '').toLowerCase().indexOf(s) !== -1;
+  });
 
   return React.createElement('div', { className:'space-y-3' },
-    !navigator.bluetooth && React.createElement('div', { className:'rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-700' },
-      React.createElement('p', { className:'font-semibold flex items-center gap-1' }, React.createElement(Icon, { name:'triangle-alert', className:'w-3.5 h-3.5' }), 'Browser Tidak Mendukung Web Bluetooth'),
-      React.createElement('p', { className:'mt-1' }, 'Gunakan Chrome/Edge di Android atau desktop. Pastikan akses via HTTPS.')
-    ),
-    printerTypes.map(pt => {
-      const saved = printers[pt.key];
-      const isLive = !!live[pt.key];
-      const isBusy = !!busy[pt.key];
-      const tone = !saved ? 'slate' : (isLive ? 'emerald' : 'amber');
-      return React.createElement('div', { key: pt.key, className: cn('rounded-lg border p-3',
-          tone === 'emerald' && 'border-emerald-300 bg-emerald-50',
-          tone === 'amber' && 'border-amber-300 bg-amber-50',
-          tone === 'slate' && 'border-slate-200') },
-        React.createElement('div', { className:'flex items-start justify-between gap-2 mb-2' },
-          React.createElement('div', { className:'flex items-start gap-2 flex-1 min-w-0' },
-            React.createElement('div', { className: cn('grid h-9 w-9 place-items-center rounded-lg shrink-0',
-                tone === 'emerald' && 'bg-emerald-100', tone === 'amber' && 'bg-amber-100', tone === 'slate' && 'bg-slate-100') },
-              React.createElement(Icon, { name: pt.icon, className: cn('w-4 h-4',
-                  tone === 'emerald' && 'text-emerald-600', tone === 'amber' && 'text-amber-600', tone === 'slate' && 'text-slate-500') })
-            ),
-            React.createElement('div', { className:'min-w-0' },
-              React.createElement('p', { className:'font-medium text-sm' }, pt.label),
-              React.createElement('p', { className:'text-xs text-slate-500' }, pt.desc),
-              saved && React.createElement('p', { className: cn('text-xs font-medium mt-0.5 truncate', isLive ? 'text-emerald-700' : 'text-amber-700') },
-                (isLive ? '✓ ' : 'Printer: ') + (saved.name || 'Tanpa nama'))
-            )
+    window.miaposPrinter && React.createElement('div', { className: cn('rounded-lg border p-3', saved && connected ? 'border-emerald-300 bg-emerald-50' : (saved ? 'border-amber-300 bg-amber-50/40' : '')) },
+      React.createElement('div', { className:'flex items-start justify-between gap-2' },
+        React.createElement('div', { className:'flex items-start gap-2 flex-1 min-w-0' },
+          React.createElement('div', { className: cn('grid h-9 w-9 place-items-center rounded-lg shrink-0', saved && connected ? 'bg-emerald-100' : 'bg-slate-100') },
+            React.createElement(Icon, { name:'printer', className: cn('w-4 h-4', saved && connected ? 'text-emerald-600' : 'text-slate-500') })
           ),
-          !saved
-            ? React.createElement(Badge, { variant:'secondary', className:'shrink-0' }, 'Belum dipilih')
-            : isLive
-              ? React.createElement(Badge, { variant:'default', className:'bg-emerald-500 shrink-0' }, 'Terhubung')
-              : isBusy
-                ? React.createElement(Badge, { variant:'secondary', className:'shrink-0 animate-pulse' }, 'Menyambung…')
-                : React.createElement(Badge, { variant:'secondary', className:'shrink-0 border-amber-300 bg-amber-100 text-amber-700' }, 'Belum nyambung')
+          React.createElement('div', { className:'min-w-0' },
+            React.createElement('p', { className:'font-medium text-sm' }, t('Printer Kasir (Bluetooth SPP)')),
+            saved
+              ? React.createElement(React.Fragment, null,
+                  React.createElement('p', { className:'text-xs font-semibold text-slate-900 mt-0.5 truncate' }, saved.name),
+                  React.createElement('p', { className:'text-[10px] text-slate-500 font-mono truncate' }, saved.mac))
+              : React.createElement('p', { className:'text-xs text-slate-500 mt-0.5' }, t('Belum ada printer terpilih')),
+            React.createElement('p', { className:'text-[10px] text-slate-400 mt-1 leading-relaxed' }, t('Auto-connect ke printer setiap kali mencetak — antrean cetak mencegah koneksi tabrakan.'))
+          )
         ),
-        React.createElement('div', { className:'flex flex-wrap gap-2' },
-          !saved
-            ? React.createElement(Button, { size:'sm', className:'flex-1 gap-1.5 min-w-[45%]', onClick: () => handleConnect(pt.key), disabled: isBusy || !navigator.bluetooth },
-                React.createElement(Icon, { name:'bluetooth', className:'w-3.5 h-3.5' }),
-                busy[pt.key] === 'pilih' ? 'Memilih…' : 'Pilih Printer Bluetooth'
-              )
-            : React.createElement(React.Fragment, null,
-                React.createElement(Button, { size:'sm', variant:'outline', className:'gap-1.5', onClick: () => handleTestPrint(pt.key) },
-                  React.createElement(Icon, { name:'printer', className:'w-3.5 h-3.5' }), 'Test Print'
-                ),
-                !isLive && React.createElement(Button, { size:'sm', className:'gap-1.5 bg-amber-500 hover:bg-amber-600 text-white', onClick: () => handleReconnect(pt.key), disabled: isBusy },
-                  React.createElement(Icon, { name:'refresh-cw', className: cn('w-3.5 h-3.5', isBusy && 'animate-spin') }),
-                  busy[pt.key] === 'sambung' ? 'Menyambung…' : 'Sambung ulang'
-                ),
-                React.createElement(Button, { size:'sm', variant:'ghost', className:'gap-1.5', onClick: () => handleConnect(pt.key), disabled: isBusy || !navigator.bluetooth },
-                  React.createElement(Icon, { name:'bluetooth', className:'w-3.5 h-3.5' }), 'Ganti'
-                ),
-                React.createElement(Button, { size:'sm', variant:'ghost', className:'text-red-600 gap-1.5', onClick: () => handleDisconnect(pt.key) },
-                  React.createElement(Icon, { name:'x', className:'w-3.5 h-3.5' }), 'Lepas'
-                )
-              )
+        React.createElement(Badge, { variant:'default', className: (connected ? 'bg-emerald-500' : 'bg-slate-400') + ' shrink-0' }, connected ? t('Tersambung') : t('Belum tersambung'))
+      ),
+      saved && React.createElement('div', { className:'flex flex-wrap gap-2 mt-2.5' },
+        !connected && React.createElement(Button, { size:'sm', className:'gap-1.5', onClick: handleConnect, disabled: busy !== '' },
+          React.createElement(Icon, { name:'bluetooth', className:'w-3.5 h-3.5' }), busy === 'connect' ? t('Memilih...') : t('Sambungkan')),
+        React.createElement(Button, { size:'sm', variant:'outline', className:'gap-1.5', onClick: function() { handleTestPrint('kasir'); }, disabled: busy !== '' },
+          React.createElement(Icon, { name:'printer', className:'w-3.5 h-3.5' }), t('Test Struk')),
+        React.createElement(Button, { size:'sm', variant:'outline', className:'gap-1.5', onClick: function() { handleTestPrint('dapur'); }, disabled: busy !== '' },
+          React.createElement(Icon, { name:'chef-hat', className:'w-3.5 h-3.5' }), t('Test Tiket Dapur')),
+        React.createElement(Button, { size:'sm', variant:'ghost', className:'text-red-600 gap-1.5', onClick: handleForget, disabled: busy !== '' },
+          React.createElement(Icon, { name:'x', className:'w-3.5 h-3.5' }), t('Lepas Printer'))
+      )
+    ),
+    window.miaposPrinter && React.createElement('div', { className:'rounded-lg border p-3' },
+      React.createElement('div', { className:'flex items-center justify-between gap-3' },
+        React.createElement('div', { className:'min-w-0' },
+          React.createElement('p', { className:'font-medium text-sm' }, t('Mode 1 Printer (Cetak Kasir + Tiket Dapur Sekaligus)')),
+          React.createElement('p', { className:'text-xs text-slate-500 mt-0.5 leading-relaxed' }, t('Struk kasir & tiket dapur dicetak dalam satu kertas — tiket dapur di bawah dengan garis pemisah, tinggal disobek untuk dapur.'))
+        ),
+        React.createElement('button', { onClick: function() { toggleMode(!single); }, className: cn('relative w-11 h-6 rounded-full transition-colors shrink-0', single ? 'bg-emerald-500' : 'bg-slate-300') },
+          React.createElement('span', { className: cn('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all', single ? 'left-[22px]' : 'left-0.5') })
         )
-      );
-    }),
-    React.createElement('div', { className:'rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800' },
-      React.createElement('p', { className:'font-semibold mb-0.5 flex items-center gap-1' }, React.createElement(Icon, { name:'check-circle-2', className:'w-3.5 h-3.5' }), 'Dual print siap'),
-      React.createElement('p', null, 'Printer kasir & printer dapur punya koneksi masing-masing dan bisa nyambung barengan. Setelah dipilih sekali, app otomatis menyambungkan lagi kedua printer setiap dibuka — tanpa pilih-pilih ulang.')
+      )
+    ),
+    window.miaposPrinter && React.createElement('div', { className:'rounded-lg border p-3' },
+      React.createElement('div', { className:'flex items-center justify-between gap-2 mb-2 flex-wrap' },
+        React.createElement('p', { className:'font-medium text-sm' }, t('Daftar Printer Bluetooth')),
+        React.createElement('div', { className:'flex gap-1.5' },
+          React.createElement(Button, { size:'sm', variant:'outline', className:'h-8 gap-1', onClick: refreshPaired, disabled: busy !== '' },
+            React.createElement(Icon, { name:'refresh-cw', className:'w-3 h-3' + (busy === 'paired' ? ' animate-spin' : '') }), t('Muat Ulang')),
+          React.createElement(Button, { size:'sm', variant:'outline', className:'h-8 gap-1', onClick: scanNew, disabled: busy !== '' },
+            React.createElement(Icon, { name:'search', className:'w-3 h-3' + (busy === 'scan' ? ' animate-spin' : '') }), busy === 'scan' ? t('Memindai...') : t('Scan Printer Baru'))
+        )
+      ),
+      React.createElement(Input, { placeholder: t('Cari printer...'), value: q, onChange: function(e) { setQ(e.target.value); }, className:'h-9 mb-2' }),
+      busy === 'paired' && React.createElement('p', { className:'text-xs text-slate-400 py-3 text-center' }, t('Mencari printer...')),
+      busy !== 'paired' && loaded && filtered.length === 0 && React.createElement('p', { className:'text-xs text-slate-400 py-3 text-center' }, t('Belum ada printer terpasang di HP. Pasangkan printer di Pengaturan Bluetooth HP, atau pakai Scan Printer Baru.')),
+      filtered.map(function(d) {
+        const isSel = saved && saved.mac === d.address;
+        return React.createElement('div', { key: d.address, className: cn('flex items-center gap-2 rounded-lg border p-2.5 mb-2 last:mb-0', isSel ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200') },
+          React.createElement('div', { className:'grid h-8 w-8 place-items-center rounded-lg bg-slate-100 shrink-0' },
+            React.createElement(Icon, { name:'bluetooth', className:'w-3.5 h-3.5 text-slate-500' })),
+          React.createElement('div', { className:'flex-1 min-w-0' },
+            React.createElement('p', { className:'text-sm font-medium truncate' }, d.name),
+            React.createElement('p', { className:'text-[10px] text-slate-500 font-mono truncate' }, d.address)),
+          !d.paired && React.createElement(Badge, { variant:'outline', className:'text-[9px] shrink-0' }, t('Belum Dipasangkan')),
+          isSel && connected
+            ? React.createElement(Badge, { variant:'default', className:'bg-emerald-500 shrink-0 text-[9px]' }, t('Tersambung'))
+            : React.createElement(Button, { size:'sm', variant: isSel ? 'secondary' : 'default', className:'h-8 shrink-0', onClick: function() { pick(d); }, disabled: busy !== '' }, t('Pilih'))
+        );
+      })
+    ),
+    !window.miaposPrinter && React.createElement('div', { className:'rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-700' },
+      React.createElement('p', { className:'font-semibold flex items-center gap-1' }, React.createElement(Icon, { name:'triangle-alert', className:'w-3.5 h-3.5' }), t('Modul cetak belum aktif. Buka aplikasi lewat APK Miapos terbaru untuk menyambung printer.'))
     ),
     React.createElement('div', { className:'rounded-lg bg-slate-50 p-3 text-xs text-slate-600' },
-      React.createElement('p', { className:'font-medium mb-1' }, ' Cara pakai:'),
+      React.createElement('p', { className:'font-medium mb-1' }, t('Cara pakai:')),
       React.createElement('ol', { className:'list-decimal list-inside space-y-0.5 text-[11px]' },
-        React.createElement('li', null, 'Nyalakan kedua printer Bluetooth thermal (printer kasir & printer dapur)'),
-        React.createElement('li', null, 'Pilih masing-masing printer lewat tombol "Pilih Printer Bluetooth"'),
-        React.createElement('li', null, 'Klik "Test Print" di tiap printer untuk coba cetak'),
-        React.createElement('li', null, 'Berikutnya app otomatis nyambung ke kedua printer yang tersimpan'),
-        React.createElement('li', null, 'Setelah checkout di POS, klik "Print Struk" atau "Print Dapur"')
+        React.createElement('li', null, t('Pasangkan printer di Pengaturan Bluetooth HP (sekali saja)')),
+        React.createElement('li', null, t('Pilih printer dari daftar di atas')),
+        React.createElement('li', null, t('Klik Test Struk untuk coba cetak')),
+        React.createElement('li', null, t('Cetak nota langsung jalan dari tombol cetak POS tanpa pop-up konfirmasi'))
       )
     )
   );
