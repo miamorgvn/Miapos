@@ -461,8 +461,14 @@ const MD_THEME_KEYS = ['emerald','royal','pink','charcoal'];
     function miaSyncBar() {
       try {
         var th = MD_THEMES[miaThemeKey()] || MD_THEMES.emerald;
-        CapSB.setBackgroundColor({ color: th.bar || '#f8fafc' });
-        CapSB.setStyle({ style: th.dark ? 'Dark' : 'Light' });
+        // Warna bilah notifikasi (status bar) Android mengikuti tema (v2.41):
+        // Charcoal Dark -> #0F172A (style DARK); tema terang (Emerald & Slate,
+        // Royal & Orange, Pink & Putih) -> #F8FAFC (style LIGHT).
+        var barColor = th.dark ? '#0F172A' : '#F8FAFC';
+        CapSB.setBackgroundColor({ color: barColor });
+        CapSB.setStyle({ style: th.dark ? 'DARK' : 'LIGHT' });
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', barColor);
       } catch (e) {}
     }
     miaSyncBar();
@@ -767,6 +773,12 @@ var I18N_EN = {
     'Nota Kasir':'Cashier Receipt', 'Tiket Dapur':'Kitchen Ticket',
     'Slot Printer Kasir':'Cashier Printer Slot', 'Slot Printer Dapur':'Kitchen Printer Slot',
     'Belum terhubung':'Not connected', 'Belum dipilih':'Not selected',
+    'Tersambung':'Connected', 'Sambungkan':'Connect',
+    'Suara Mesin Kasir (Ka-Ching!)':'Cash Register Sound (Ka-Ching!)',
+    'Berbunyi otomatis HANYA saat nota kasir selesai dicetak — tanpa suara untuk tiket dapur & notifikasi update.':'Plays automatically ONLY when the cashier receipt finishes printing — no sound for kitchen tickets & update notifications.',
+    'Tes Suara Cetak Kasir':'Test Kasir Print Sound',
+    'Update Miapos Tersedia':'Miapos Update Available',
+    'Ada update aplikasi baru. Tap to update':'New app update available. Tap to update',
     'Test Print':'Test Print', 'Putuskan / Ganti':'Disconnect / Change', 'Menyambung...':'Connecting...',
     'Pilih Printer Kasir':'Select Cashier Printer', 'Pilih Printer Dapur':'Select Kitchen Printer',
     'Dipakai slot lain':'Used by other slot',
@@ -950,7 +962,7 @@ const STORAGE_KEY = 'miapos-store-v4';
 const LEGACY_STORAGE_KEY = 'miapos-store-v3';
 
 // ===== PEMBARUAN OTOMATIS + SERVER SINKRON (APK) =====
-var MIAPOS_VERSION = '2.40';
+var MIAPOS_VERSION = '2.41';
 var MIA_RELEASE_REPO = 'miamorgvn/Miapos';
 var MIA_SERVER_URL = '';
 (function () {
@@ -1013,6 +1025,145 @@ function miaCheckUpdate() {
     } catch (e) {}
     return _fetch.call(window, input, init);
   };
+})();
+
+// ===== SUARA MESIN KASIR + NOTIFIKASI UPDATE SILENT (APK) =====
+// - window.playKasirPrintSound(): diputar HANYA saat nota KASIR selesai dicetak
+//   sukses (hook-nya di listener PrintStatusModal). DILARANG dipakai di kejadian
+//   lain: tiket dapur, notifikasi update, dll = TANPA suara apa pun.
+// - Notif update aplikasi: LocalNotifications channel 'miapos_update_silent'
+//   (importance 3 + sound null = TANPA SUARA). Saat app dibuka & /api/ping
+//   melaporkan latestVersion != versi build terpasang (window.MIAPOS_APP_VERSION
+//   disuntikkan build-apk.yml), muncul notifikasi sistem "Update Miapos Tersedia".
+//   Tap notifikasi -> app terbuka & modal info update ditampilkan.
+(function () {
+  'use strict';
+  var MIA_UPD_NOTIF_ID = 4201;
+  var MIA_UPD_CHANNEL = 'miapos_update_silent';
+
+  function miaInApk() {
+    try {
+      var proto = String(location.protocol || '');
+      var host = String(location.hostname || '');
+      return proto === 'capacitor:' || proto === 'ionic:' ||
+        (proto === 'https:' && (host === 'localhost' || host === '127.0.0.1'));
+    } catch (e) { return false; }
+  }
+  function miaPlugin(name) {
+    try {
+      var P = window.Capacitor && window.Capacitor.Plugins;
+      return (P && P[name]) || null;
+    } catch (e) { return null; }
+  }
+
+  // --- suara "ka-ching" mesin kasir (./miapos_kasir.mp3, fallback .wav) ---
+  window.playKasirPrintSound = function () {
+    try {
+      var a = document.getElementById('miapos-kasir-sound');
+      if (!a) {
+        a = document.createElement('audio');
+        a.id = 'miapos-kasir-sound';
+        a.preload = 'auto';
+        a.style.display = 'none';
+        a.src = './miapos_kasir.mp3';
+        a.addEventListener('error', function () {
+          try {
+            if (a.getAttribute('data-fb') !== '1') { a.setAttribute('data-fb', '1'); a.src = './miapos_kasir.wav'; }
+          } catch (e) {}
+        });
+        (document.body || document.documentElement).appendChild(a);
+      }
+      try { a.currentTime = 0; } catch (e) {}
+      var p = a.play();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  };
+
+  // --- channel notifikasi update: TANPA SUARA (importance 3 + sound null) ---
+  var _channelReady = false;
+  function miaEnsureUpdateChannel() {
+    var LN = miaPlugin('LocalNotifications');
+    if (!LN || !miaInApk()) return Promise.resolve(false);
+    if (_channelReady) return Promise.resolve(true);
+    _channelReady = true;
+    var jobs = [];
+    try {
+      if (typeof LN.createChannel === 'function') {
+        jobs.push(Promise.resolve(LN.createChannel({
+          id: MIA_UPD_CHANNEL,
+          name: 'Update Miapos',
+          description: 'Pemberitahuan update aplikasi Miapos (tanpa suara)',
+          importance: 3,
+          sound: null,
+          vibration: false,
+          visibility: 1
+        })).catch(function () {}));
+      }
+      if (typeof LN.requestPermissions === 'function') {
+        jobs.push(Promise.resolve(LN.requestPermissions()).catch(function () {}));
+      }
+    } catch (e) {}
+    return Promise.all(jobs).then(function () { return true; }, function () { return false; });
+  }
+
+  function miaScheduleUpdateNotif() {
+    var LN = miaPlugin('LocalNotifications');
+    if (!LN || !miaInApk()) return;
+    miaEnsureUpdateChannel().then(function () {
+      try {
+        LN.schedule({
+          notifications: [{
+            id: MIA_UPD_NOTIF_ID,
+            title: 'Update Miapos Tersedia',
+            body: 'Ada update aplikasi baru. Tap to update',
+            channelId: MIA_UPD_CHANNEL,
+            attachments: [],
+            actionTypeId: '',
+            extra: null
+          }]
+        }).catch(function () {});
+      } catch (e) {}
+    });
+  }
+
+  // --- deteksi update versi APP (1.0.<build>) lewat /api/ping ---
+  function miaCheckAppVersionUpdate() {
+    if (!miaInApk() || !window.MIAPOS_APP_VERSION) return; // browser/PWA: skip
+    fetch('/api/ping', { cache: 'no-store' }).then(function (r) {
+      return r && r.ok ? r.json() : null;
+    }).catch(function () { return null; }).then(function (j) {
+      if (!j || !j.latestVersion) return;
+      if (String(j.latestVersion) === String(window.MIAPOS_APP_VERSION)) return;
+      miaScheduleUpdateNotif();
+    });
+  }
+
+  // --- tap notifikasi update -> buka modal info update (di-set komponen App) ---
+  try {
+    var LN0 = miaPlugin('LocalNotifications');
+    if (LN0 && miaInApk() && typeof LN0.addListener === 'function') {
+      LN0.addListener('localNotificationActionPerformed', function (ev) {
+        try {
+          var n = (ev && ev.notification) || {};
+          if (n.id !== MIA_UPD_NOTIF_ID) return;
+          if (typeof window.__miaOpenUpdateNow === 'function') window.__miaOpenUpdateNow();
+        } catch (e) {}
+      });
+    }
+  } catch (e) {}
+
+  // --- plugin push terpasang via workflow; didaftarkan bila perangkat siap ---
+  try {
+    var PN0 = miaPlugin('PushNotifications');
+    if (PN0 && miaInApk() && typeof PN0.addListener === 'function') {
+      PN0.addListener('registration', function () {});
+      PN0.addListener('registrationError', function () {});
+      if (typeof PN0.register === 'function') PN0.register();
+    }
+  } catch (e) {}
+
+  setTimeout(miaCheckAppVersionUpdate, 3000);
+  window.addEventListener('online', function () { setTimeout(miaCheckAppVersionUpdate, 2000); });
 })();
 
 // ===== AKUN & SINKRON ANTAR PERANGKAT =====
@@ -2163,7 +2314,16 @@ function ConfirmResetModal({ open, onClose, onConfirm }) {
 function PrintStatusModal() {
   var [st, setSt] = React.useState(null);
   React.useEffect(function() {
-    var h = function(e) { setSt(e.detail || null); };
+    var h = function(e) {
+      var d = e.detail || null;
+      setSt(d);
+      // SUARA MESIN KASIR ("ka-ching!"): HANYA saat nota KASIR selesai dicetak
+      // sukses — bersamaan munculnya pop-up konfirmasi ini. Tiket dapur, notif
+      // update, dan kejadian lain TIDAK memutar suara apa pun.
+      try {
+        if (d && d.ok && d.targetType === 'kasir' && typeof window.playKasirPrintSound === 'function') window.playKasirPrintSound();
+      } catch (err) {}
+    };
     window.addEventListener('miapos-print-status', h);
     return function() { window.removeEventListener('miapos-print-status', h); };
   }, []);
@@ -2382,7 +2542,7 @@ function Sidebar({ active, onChange }) {
         ),
         React.createElement('div', null,
           React.createElement('span', { className:'text-sm font-bold text-white' }, 'Miapos'),
-          React.createElement('p', { className:'text-[10px] text-slate-400' }, 'F&B Suite v2.40')
+          React.createElement('p', { className:'text-[10px] text-slate-400' }, 'F&B Suite v2.41')
         )
       ),
       NAV.map(item => React.createElement(React.Fragment, { key: item.key },
@@ -3585,7 +3745,7 @@ function formatReceiptESCPOS(receipt, type) {
 
   // ===== HEADER =====
   if (type === 'dapur' || type === 'dapur-tambahan') {
-    const headStr = type === 'dapur-tambahan' ? 'TIKET DAPUR - TAMBAHAN' : 'TIKET DAPUR';
+    const headStr = type === 'dapur-tambahan' ? 'DAPUR-TAMBAHAN' : 'DAPUR';
     const headPad = Math.max(0, Math.floor((W - headStr.length) / 2));
     lines.push(TALL + ' '.repeat(headPad) + headStr + NORMAL);
   } else {
@@ -3791,7 +3951,7 @@ function ReceiptPreview({ ver }) {
           ? 'Nota kasir: memakai header restoran + footer/promosi, TANPA nomor antrian. Promosi dapat diganti di "Header & Footer Nota" di bawah.'
           : tab === 'dapur'
             ? 'Nota dapur: tanpa info restoran. Judul DAPUR & No. Antrian dicetak Double-Height (ESC ! 0x10) — tinggi dobel, lonjong, sama besar; diakhiri reset normal (ESC ! 0x00). Garis pembatas cukup satu di bawah judul.'
-            : 'Nota dapur-tambahan: format kepala "DAPUR - TAMBAHAN" — dipakai saat mencetak menu yang ditambahkan belakangan (Cetak Tambahan). Ukuran font & No. Antrian sama dengan nota dapur.')
+            : 'Nota dapur-tambahan: format kepala "DAPUR-TAMBAHAN" — dipakai saat mencetak menu yang ditambahkan belakangan (Cetak Tambahan). Ukuran font & No. Antrian sama dengan nota dapur.')
     )
   );
 }
@@ -7135,7 +7295,7 @@ function SettingsView({ onBack }) {
         )
       ),
       React.createElement('div', { className:'rounded-2xl bg-white border p-4 text-center text-xs text-slate-500 shadow-sm' },
-        React.createElement('p', { className:'font-semibold text-slate-900' }, 'Miapos F&B Suite v2.40 · Python + C++ Engine'),
+        React.createElement('p', { className:'font-semibold text-slate-900' }, 'Miapos F&B Suite v2.41 · Python + C++ Engine'),
         React.createElement('p', { className:'mt-1' }, t('Sistem manajemen restoran terintegrasi (POS, KDS, Inventory, Reports, Multi-Outlet)')),
         React.createElement('p', { className:'mt-2' }, t('Data awal bersih: 0 transaksi · menu siap Anda isi sendiri'))
       ),
@@ -7381,14 +7541,23 @@ function PrinterManager() {
   React.useEffect(function() {
     var alive = true;
     if (!window.miaposPrinter) return;
+    // Sinkron state koneksi LIVE dari window.miaposPrinter -> React (v2.41):
+    // badge "Tersambung"/"Belum terhubung" dan tombol "Sambungkan" selalu akurat,
+    // juga kalau koneksi berubah di luar halaman ini (mis. auto-switch saat cetak).
+    var onConn = function(ev) {
+      if (!alive) return;
+      var d = (ev && ev.detail) || {};
+      setActiveMac(d.connectedMac || null);
+    };
+    window.addEventListener('miapos-printer-connection', onConn);
     window.miaposPrinter.whenReady().then(function(ok) {
       if (!alive) return;
       setSaved(window.miaposPrinter.getSavedAll());
       setSingle(window.miaposPrinter.isSingleMode());
-      window.miaposPrinter.status().then(function(st) { if (alive) setActiveMac(st.connectedMac || null); });
+      window.miaposPrinter.status().then(function(st) { if (alive) setActiveMac((st && st.connectedMac) || null); });
       if (ok) refreshPaired();
     });
-    return function() { alive = false; };
+    return function() { alive = false; window.removeEventListener('miapos-printer-connection', onConn); };
   }, []);
 
   function errText(e) {
@@ -7560,11 +7729,14 @@ function PrinterManager() {
             React.createElement('p', { className:'text-[10px] text-slate-400 mt-1 leading-relaxed' }, hint)
           )
         ),
-        React.createElement(Badge, { variant:'default', className: (s && conn ? 'bg-emerald-500' : 'bg-slate-400') + ' shrink-0' }, conn ? t('Tersambung') : t('Belum terhubung'))
+        React.createElement(Badge, { variant:'default', className: (s && conn ? 'bg-emerald-500' : 'bg-slate-400') + ' shrink-0' }, conn ? t('Tersambung') : (s ? t('Belum terhubung') : t('Belum dipilih')))
       ),
       s && React.createElement('div', { className:'flex flex-wrap gap-2 mt-2.5' },
-        !conn && React.createElement(Button, { size:'sm', className:'gap-1.5', onClick: function() { handleConnect(tt); }, disabled: busy !== '' },
-          React.createElement(Icon, { name:'bluetooth', className:'w-3.5 h-3.5' }), busy === 'conn-' + tt ? t('Menyambung...') : t('Sambungkan')),
+        // Saat slot terhubung: tombol jadi "Tersambung" dalam kondisi disabled (redup).
+        // Saat belum terhubung: tombol "Sambungkan" aktif kembali.
+        React.createElement(Button, { size:'sm', className:'gap-1.5', onClick: function() { handleConnect(tt); }, disabled: busy !== '' || conn },
+          React.createElement(Icon, { name:'bluetooth', className:'w-3.5 h-3.5' }),
+          conn ? t('Tersambung') : (busy === 'conn-' + tt ? t('Menyambung...') : t('Sambungkan'))),
         React.createElement(Button, { size:'sm', variant:'outline', className:'gap-1.5', onClick: function() { handleTestPrint(tt); }, disabled: busy !== '' },
           React.createElement(Icon, { name: isKasir ? 'printer' : 'chef-hat', className:'w-3.5 h-3.5' }), t('Test Print')),
         React.createElement(Button, { size:'sm', variant:'ghost', className:'text-red-600 gap-1.5', onClick: function() { handleDisconnect(tt); }, disabled: busy !== '' },
@@ -7590,6 +7762,14 @@ function PrinterManager() {
     ),
     !window.miaposPrinter && React.createElement('div', { className:'rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-700' },
       React.createElement('p', { className:'font-semibold flex items-center gap-1' }, React.createElement(Icon, { name:'triangle-alert', className:'w-3.5 h-3.5' }), t('Modul cetak belum aktif. Buka aplikasi lewat APK Miapos terbaru untuk menyambung printer.'))
+    ),
+    React.createElement('div', { className:'flex items-center justify-between gap-3 rounded-lg border p-3' },
+      React.createElement('div', { className:'min-w-0' },
+        React.createElement('p', { className:'font-medium text-sm' }, t('Suara Mesin Kasir (Ka-Ching!)')),
+        React.createElement('p', { className:'text-xs text-slate-500 mt-0.5 leading-relaxed' }, t('Berbunyi otomatis HANYA saat nota kasir selesai dicetak — tanpa suara untuk tiket dapur & notifikasi update.'))
+      ),
+      React.createElement(Button, { size:'sm', variant:'outline', className:'gap-1.5 shrink-0', onClick: function() { try { window.playKasirPrintSound(); } catch (e) {} } },
+        React.createElement(Icon, { name:'volume-2', className:'w-3.5 h-3.5' }), t('Tes Suara Cetak Kasir'))
     ),
     React.createElement('div', { className:'rounded-lg bg-slate-50 p-3 text-xs text-slate-600' },
       React.createElement('p', { className:'font-medium mb-1' }, t('Cara pakai:')),
@@ -7999,7 +8179,7 @@ const UpdatePopup = ({ info, onLater, onDownload }) => {
       React.createElement('h2', { className:'text-lg font-bold' }, t('Pembaruan Baru Tersedia')),
       React.createElement('div', { className:'flex items-center justify-center gap-2 mt-2 text-sm' },
         React.createElement('span', { className:'px-2.5 py-1 rounded-full bg-emerald-500 text-white font-bold text-xs' }, 'v' + info.version),
-        React.createElement('span', { className:'text-slate-400 text-xs' }, t('Versi yang terpasang') + ': v' + MIAPOS_VERSION)),
+        React.createElement('span', { className:'text-slate-400 text-xs' }, t('Versi yang terpasang') + ': v' + MIAPOS_VERSION + (window.MIAPOS_APP_VERSION ? ' (Build ' + window.MIAPOS_APP_VERSION + ')' : ''))),
       info.notes && React.createElement('div', { className:'mt-3 max-h-36 overflow-y-auto rounded-xl border bg-slate-50 p-3 text-left text-xs text-slate-600 whitespace-pre-wrap' }, info.notes),
       React.createElement('p', { className:'text-xs text-slate-500 mt-3' }, t('Buka file APK yang terunduh lalu pilih Install untuk memasang versi baru.')),
       React.createElement('p', { className:'text-[11px] text-slate-400 mt-1' }, t('Data & akun kamu tetap aman — pembaruan tidak menghapus data usaha.')),
@@ -8022,6 +8202,18 @@ function App() {
   const [toast, setToast] = React.useState(null);
   var { state } = useAppStore();
   const [updateInfo, setUpdateInfo] = React.useState(null);
+  // Tap notifikasi "Update Miapos Tersedia" (tanpa suara) -> langsung cek rilis
+  // GitHub & buka modal info update di dalam aplikasi.
+  React.useEffect(function () {
+    window.__miaOpenUpdateNow = function () {
+      try {
+        miaCheckUpdate().then(function (info) {
+          if (info) setUpdateInfo(function (cur) { return cur || info; });
+        }).catch(function () {});
+      } catch (e) {}
+    };
+    return function () { try { delete window.__miaOpenUpdateNow; } catch (e) {} };
+  }, []);
   React.useEffect(function () {
     var dismissed = '';
     try { dismissed = localStorage.getItem('miapos-update-dismissed') || ''; } catch (e) {}
@@ -8128,7 +8320,9 @@ function App() {
     var meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) return;
     var t = MD_THEMES[themeKey] || MD_THEMES.emerald;
-    meta.setAttribute('content', loading ? '#020617' : t.bar);
+    // <meta theme-color> ikut warna bilah notifikasi: Charcoal Dark -> #0F172A,
+    // tema terang (Emerald & Slate / Royal & Orange / Pink & Putih) -> #F8FAFC.
+    meta.setAttribute('content', loading ? '#020617' : (t.dark ? '#0F172A' : '#F8FAFC'));
   }, [loading, themeKey]);
   var toastApi = React.useMemo(function() { return { show: function(msg, type) { setToast({ msg: msg, type: type || 'success', id: Date.now() }); } }; }, []);
   toastRef.current = toastApi;
