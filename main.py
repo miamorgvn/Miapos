@@ -208,7 +208,7 @@ def save_sync(acc, payload):
 class MiaposHandler(SimpleHTTPRequestHandler):
     """Handler HTTP: file statis + API lokal (backup & analytics)."""
 
-    server_version = "MiaposServer/2.41"
+    server_version = "MiaposServer/2.42"
 
     # ----- helper JSON -----
     def _json(self, obj, code=200):

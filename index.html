@@ -461,7 +461,7 @@ const MD_THEME_KEYS = ['emerald','royal','pink','charcoal'];
     function miaSyncBar() {
       try {
         var th = MD_THEMES[miaThemeKey()] || MD_THEMES.emerald;
-        // Warna bilah notifikasi (status bar) Android mengikuti tema (v2.41):
+        // Warna bilah notifikasi (status bar) Android mengikuti tema (v2.42):
         // Charcoal Dark -> #0F172A (style DARK); tema terang (Emerald & Slate,
         // Royal & Orange, Pink & Putih) -> #F8FAFC (style LIGHT).
         var barColor = th.dark ? '#0F172A' : '#F8FAFC';
@@ -962,7 +962,7 @@ const STORAGE_KEY = 'miapos-store-v4';
 const LEGACY_STORAGE_KEY = 'miapos-store-v3';
 
 // ===== PEMBARUAN OTOMATIS + SERVER SINKRON (APK) =====
-var MIAPOS_VERSION = '2.41';
+var MIAPOS_VERSION = '2.42';
 var MIA_RELEASE_REPO = 'miamorgvn/Miapos';
 var MIA_SERVER_URL = '';
 (function () {
@@ -1027,36 +1027,14 @@ function miaCheckUpdate() {
   };
 })();
 
-// ===== SUARA MESIN KASIR + NOTIFIKASI UPDATE SILENT (APK) =====
-// - window.playKasirPrintSound(): diputar HANYA saat nota KASIR selesai dicetak
-//   sukses (hook-nya di listener PrintStatusModal). DILARANG dipakai di kejadian
-//   lain: tiket dapur, notifikasi update, dll = TANPA suara apa pun.
-// - Notif update aplikasi: LocalNotifications channel 'miapos_update_silent'
-//   (importance 3 + sound null = TANPA SUARA). Saat app dibuka & /api/ping
-//   melaporkan latestVersion != versi build terpasang (window.MIAPOS_APP_VERSION
-//   disuntikkan build-apk.yml), muncul notifikasi sistem "Update Miapos Tersedia".
-//   Tap notifikasi -> app terbuka & modal info update ditampilkan.
+// ===== SUARA MESIN KASIR (APK & PWA) =====
+// window.playKasirPrintSound(): diputar HANYA saat nota KASIR selesai dicetak
+// sukses (hook-nya di listener PrintStatusModal). DILARANG dipakai di kejadian
+// lain: tiket dapur, dsb = TANPA suara apa pun.
+// v2.42: fitur notifikasi update aplikasi DIHAPUS TOTAL (penyebab force close:
+// register() plugin push crash bila Firebase belum ter-inisialisasi).
 (function () {
   'use strict';
-  var MIA_UPD_NOTIF_ID = 4201;
-  var MIA_UPD_CHANNEL = 'miapos_update_silent';
-
-  function miaInApk() {
-    try {
-      var proto = String(location.protocol || '');
-      var host = String(location.hostname || '');
-      return proto === 'capacitor:' || proto === 'ionic:' ||
-        (proto === 'https:' && (host === 'localhost' || host === '127.0.0.1'));
-    } catch (e) { return false; }
-  }
-  function miaPlugin(name) {
-    try {
-      var P = window.Capacitor && window.Capacitor.Plugins;
-      return (P && P[name]) || null;
-    } catch (e) { return null; }
-  }
-
-  // --- suara "ka-ching" mesin kasir (./miapos_kasir.mp3, fallback .wav) ---
   window.playKasirPrintSound = function () {
     try {
       var a = document.getElementById('miapos-kasir-sound');
@@ -1078,92 +1056,6 @@ function miaCheckUpdate() {
       if (p && p.catch) p.catch(function () {});
     } catch (e) {}
   };
-
-  // --- channel notifikasi update: TANPA SUARA (importance 3 + sound null) ---
-  var _channelReady = false;
-  function miaEnsureUpdateChannel() {
-    var LN = miaPlugin('LocalNotifications');
-    if (!LN || !miaInApk()) return Promise.resolve(false);
-    if (_channelReady) return Promise.resolve(true);
-    _channelReady = true;
-    var jobs = [];
-    try {
-      if (typeof LN.createChannel === 'function') {
-        jobs.push(Promise.resolve(LN.createChannel({
-          id: MIA_UPD_CHANNEL,
-          name: 'Update Miapos',
-          description: 'Pemberitahuan update aplikasi Miapos (tanpa suara)',
-          importance: 3,
-          sound: null,
-          vibration: false,
-          visibility: 1
-        })).catch(function () {}));
-      }
-      if (typeof LN.requestPermissions === 'function') {
-        jobs.push(Promise.resolve(LN.requestPermissions()).catch(function () {}));
-      }
-    } catch (e) {}
-    return Promise.all(jobs).then(function () { return true; }, function () { return false; });
-  }
-
-  function miaScheduleUpdateNotif() {
-    var LN = miaPlugin('LocalNotifications');
-    if (!LN || !miaInApk()) return;
-    miaEnsureUpdateChannel().then(function () {
-      try {
-        LN.schedule({
-          notifications: [{
-            id: MIA_UPD_NOTIF_ID,
-            title: 'Update Miapos Tersedia',
-            body: 'Ada update aplikasi baru. Tap to update',
-            channelId: MIA_UPD_CHANNEL,
-            attachments: [],
-            actionTypeId: '',
-            extra: null
-          }]
-        }).catch(function () {});
-      } catch (e) {}
-    });
-  }
-
-  // --- deteksi update versi APP (1.0.<build>) lewat /api/ping ---
-  function miaCheckAppVersionUpdate() {
-    if (!miaInApk() || !window.MIAPOS_APP_VERSION) return; // browser/PWA: skip
-    fetch('/api/ping', { cache: 'no-store' }).then(function (r) {
-      return r && r.ok ? r.json() : null;
-    }).catch(function () { return null; }).then(function (j) {
-      if (!j || !j.latestVersion) return;
-      if (String(j.latestVersion) === String(window.MIAPOS_APP_VERSION)) return;
-      miaScheduleUpdateNotif();
-    });
-  }
-
-  // --- tap notifikasi update -> buka modal info update (di-set komponen App) ---
-  try {
-    var LN0 = miaPlugin('LocalNotifications');
-    if (LN0 && miaInApk() && typeof LN0.addListener === 'function') {
-      LN0.addListener('localNotificationActionPerformed', function (ev) {
-        try {
-          var n = (ev && ev.notification) || {};
-          if (n.id !== MIA_UPD_NOTIF_ID) return;
-          if (typeof window.__miaOpenUpdateNow === 'function') window.__miaOpenUpdateNow();
-        } catch (e) {}
-      });
-    }
-  } catch (e) {}
-
-  // --- plugin push terpasang via workflow; didaftarkan bila perangkat siap ---
-  try {
-    var PN0 = miaPlugin('PushNotifications');
-    if (PN0 && miaInApk() && typeof PN0.addListener === 'function') {
-      PN0.addListener('registration', function () {});
-      PN0.addListener('registrationError', function () {});
-      if (typeof PN0.register === 'function') PN0.register();
-    }
-  } catch (e) {}
-
-  setTimeout(miaCheckAppVersionUpdate, 3000);
-  window.addEventListener('online', function () { setTimeout(miaCheckAppVersionUpdate, 2000); });
 })();
 
 // ===== AKUN & SINKRON ANTAR PERANGKAT =====
@@ -2542,7 +2434,7 @@ function Sidebar({ active, onChange }) {
         ),
         React.createElement('div', null,
           React.createElement('span', { className:'text-sm font-bold text-white' }, 'Miapos'),
-          React.createElement('p', { className:'text-[10px] text-slate-400' }, 'F&B Suite v2.41')
+          React.createElement('p', { className:'text-[10px] text-slate-400' }, 'F&B Suite v2.42')
         )
       ),
       NAV.map(item => React.createElement(React.Fragment, { key: item.key },
@@ -7295,7 +7187,7 @@ function SettingsView({ onBack }) {
         )
       ),
       React.createElement('div', { className:'rounded-2xl bg-white border p-4 text-center text-xs text-slate-500 shadow-sm' },
-        React.createElement('p', { className:'font-semibold text-slate-900' }, 'Miapos F&B Suite v2.41 · Python + C++ Engine'),
+        React.createElement('p', { className:'font-semibold text-slate-900' }, 'Miapos F&B Suite v2.42 · Python + C++ Engine'),
         React.createElement('p', { className:'mt-1' }, t('Sistem manajemen restoran terintegrasi (POS, KDS, Inventory, Reports, Multi-Outlet)')),
         React.createElement('p', { className:'mt-2' }, t('Data awal bersih: 0 transaksi · menu siap Anda isi sendiri'))
       ),
@@ -7541,7 +7433,7 @@ function PrinterManager() {
   React.useEffect(function() {
     var alive = true;
     if (!window.miaposPrinter) return;
-    // Sinkron state koneksi LIVE dari window.miaposPrinter -> React (v2.41):
+    // Sinkron state koneksi LIVE dari window.miaposPrinter -> React (v2.42):
     // badge "Tersambung"/"Belum terhubung" dan tombol "Sambungkan" selalu akurat,
     // juga kalau koneksi berubah di luar halaman ini (mis. auto-switch saat cetak).
     var onConn = function(ev) {
@@ -8179,7 +8071,7 @@ const UpdatePopup = ({ info, onLater, onDownload }) => {
       React.createElement('h2', { className:'text-lg font-bold' }, t('Pembaruan Baru Tersedia')),
       React.createElement('div', { className:'flex items-center justify-center gap-2 mt-2 text-sm' },
         React.createElement('span', { className:'px-2.5 py-1 rounded-full bg-emerald-500 text-white font-bold text-xs' }, 'v' + info.version),
-        React.createElement('span', { className:'text-slate-400 text-xs' }, t('Versi yang terpasang') + ': v' + MIAPOS_VERSION + (window.MIAPOS_APP_VERSION ? ' (Build ' + window.MIAPOS_APP_VERSION + ')' : ''))),
+        React.createElement('span', { className:'text-slate-400 text-xs' }, t('Versi yang terpasang') + ': v' + MIAPOS_VERSION)),
       info.notes && React.createElement('div', { className:'mt-3 max-h-36 overflow-y-auto rounded-xl border bg-slate-50 p-3 text-left text-xs text-slate-600 whitespace-pre-wrap' }, info.notes),
       React.createElement('p', { className:'text-xs text-slate-500 mt-3' }, t('Buka file APK yang terunduh lalu pilih Install untuk memasang versi baru.')),
       React.createElement('p', { className:'text-[11px] text-slate-400 mt-1' }, t('Data & akun kamu tetap aman — pembaruan tidak menghapus data usaha.')),
@@ -8202,18 +8094,6 @@ function App() {
   const [toast, setToast] = React.useState(null);
   var { state } = useAppStore();
   const [updateInfo, setUpdateInfo] = React.useState(null);
-  // Tap notifikasi "Update Miapos Tersedia" (tanpa suara) -> langsung cek rilis
-  // GitHub & buka modal info update di dalam aplikasi.
-  React.useEffect(function () {
-    window.__miaOpenUpdateNow = function () {
-      try {
-        miaCheckUpdate().then(function (info) {
-          if (info) setUpdateInfo(function (cur) { return cur || info; });
-        }).catch(function () {});
-      } catch (e) {}
-    };
-    return function () { try { delete window.__miaOpenUpdateNow; } catch (e) {} };
-  }, []);
   React.useEffect(function () {
     var dismissed = '';
     try { dismissed = localStorage.getItem('miapos-update-dismissed') || ''; } catch (e) {}

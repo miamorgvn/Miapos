@@ -7,13 +7,6 @@
       "overlaysWebView": false,
       "backgroundColor": "#F8FAFC",
       "style": "LIGHT"
-    },
-    "LocalNotifications": {
-      "smallIcon": "ic_launcher",
-      "iconColor": "#10b981"
-    },
-    "PushNotifications": {
-      "presentationOptions": ["badge"]
     }
   }
 }

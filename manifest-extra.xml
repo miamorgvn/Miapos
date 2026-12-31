@@ -1,12 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Izin Bluetooth lengkap untuk semua versi Android (Android 7 hingga Android 15+) -->
+    <!-- Izin kamera & media (pemindai QR & foto produk) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- Izin Bluetooth lengkap semua versi Android (Android 7 hingga Android 15+):
+         cetak nota Bluetooth Classic SPP (cordova-plugin-bluetooth-serial) -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- Notifikasi sistem Android 13+ : notif update aplikasi (channel tanpa suara) -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Hardware opsional agar tetap bisa diinstal di semua HP -->
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
 </manifest>
