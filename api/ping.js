@@ -6,7 +6,7 @@ module.exports = async (req, res) => {
     app: 'miapos',
     server: 'vercel',
     engine: 'cloud',
-    version: '2.39',
+    version: '2.40',
     sync: true,
     time: new Date().toISOString()
   });

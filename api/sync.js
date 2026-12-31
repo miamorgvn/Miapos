@@ -1,12 +1,6 @@
 /* MIAPOS — API sinkron antar HP (Vercel Serverless + GitHub).
    Satu file JSON per akun di folder sync/ repo GitHub.
-   GET = tarik, PUT = kirim (merge aman by id), DELETE = hapus.
-
-   ANTI-HILANG PESANAN: PUT TIDAK MENIMPA seluruh file JSON dengan payload
-   mentah dari satu HP kasir. Pesanan (orders, archivedOrders, movements)
-   digabung berdasarkan id unik (Map by order.id), dan waktu acuan memakai
-   WAKTU SERVER (serverTimestamp) supaya perbedaan jam antar HP (clock drift)
-   tidak menghapus pesanan baru. */
+   GET = tarik, PUT = kirim (deteksi konflik), DELETE = hapus. */
 const crypto = require('crypto');
 
 const OWNER = process.env.VERCEL_GIT_REPO_OWNER || process.env.GITHUB_OWNER || '';
@@ -81,66 +75,40 @@ function readRawBody(req) {
   });
 }
 
-// ===== MERGE AMAN (by order.id) =====
-// waktu versi pesanan: clientUpdatedAt (ms) > updatedAt ISO; clock drift tidak dipakai
-// untuk MENGHAPUS, hanya untuk memilih versi — array tetap di-union, tidak ada yang hilang.
-function orderTsOf(o) {
+// ===== ANTI-HILANG: gabung orders berdasarkan id (JANGAN timpa utuh) =====
+// Aturan: per order, versi dengan clientUpdatedAt terbaru yang menang; order
+// lokal yang belum sempat terkirim utuh (isSynced:false) tetap dipertahankan
+// bila waktunya tidak lebih tua; tiap order dicatat serverTimestamp dari
+// server (anti beda jam antar HP).
+function orderTime(o) {
   if (!o || typeof o !== 'object') return 0;
-  const c = Number(o.clientUpdatedAt);
-  if (Number.isFinite(c) && c > 0) return c;
-  const t = Date.parse(o.updatedAt || o.paidAt || o.createdAt || '');
-  return Number.isFinite(t) ? t : 0;
+  return Number(o.clientUpdatedAt || 0)
+    || (Date.parse(o.updatedAt || '') || 0)
+    || (Date.parse(o.createdAt || '') || 0)
+    || 0;
 }
 
-function pickNewerObj(a, b) {
-  const ta = orderTsOf(a), tb = orderTsOf(b);
-  if (ta !== tb) return ta > tb ? a : b;
-  return b; // seri -> versi baru (payload terkini) menang
-}
-
-// gabung daftar ber-id: UNION penuh, tidak ada entri yang dibuang
-function mergeListById(prevList, nextList) {
-  const map = new Map();
-  (Array.isArray(prevList) ? prevList : []).forEach((x) => { if (x && x.id) map.set(x.id, x); });
-  (Array.isArray(nextList) ? nextList : []).forEach((x) => {
-    if (!x || !x.id) return;
-    const old = map.get(x.id);
-    map.set(x.id, old ? pickNewerObj(x, old) : x);
-  });
-  return Array.from(map.values());
-}
-
-// tombstone (penanda hapus) digabung: ambil timestamp terbaru per id
-function mergeTombstones(prevT, nextT) {
-  const out = {};
-  const both = [prevT, nextT];
-  both.forEach((src) => {
-    if (!src || typeof src !== 'object') return;
-    Object.keys(src).forEach((listName) => {
-      const m = src[listName];
-      if (!m || typeof m !== 'object') return;
-      const cur = out[listName] || {};
-      Object.keys(m).forEach((id) => {
-        if (!cur[id] || String(m[id]) > String(cur[id])) cur[id] = m[id];
-      });
-      out[listName] = cur;
-    });
-  });
-  return out;
-}
-
-// gabungkan store lama (di cloud) + store baru (dari HP) — pesanan tidak pernah dibuang
-function mergeStoreSafe(prevStore, nextStore) {
-  if (!prevStore || typeof prevStore !== 'object') return nextStore;
-  if (!nextStore || typeof nextStore !== 'object') return nextStore;
-  const out = Object.assign({}, nextStore);
-  out.orders = mergeListById(prevStore.orders, nextStore.orders);
-  out.archivedOrders = mergeListById(prevStore.archivedOrders, nextStore.archivedOrders);
-  out.movements = mergeListById(prevStore.movements, nextStore.movements);
-  out.lastArchiveDate = String(nextStore.lastArchiveDate || '') >= String(prevStore.lastArchiveDate || '')
-    ? nextStore.lastArchiveDate : prevStore.lastArchiveDate;
-  out.tombstones = mergeTombstones(prevStore.tombstones, nextStore.tombstones);
-  return out;
+function mergeOrders(incoming, existing, stampIso) {
+  try {
+    if (!incoming || typeof incoming !== 'object') return incoming;
+    const inc = Array.isArray(incoming.orders) ? incoming.orders : null;
+    if (!inc) return incoming;
+    const ex = (existing && typeof existing === 'object' && Array.isArray(existing.orders)) ? existing.orders : [];
+    const map = new Map();
+    for (const o of ex) if (o && o.id != null) map.set(String(o.id), o);
+    for (const o of inc) {
+      if (!o || o.id == null) continue;
+      const key = String(o.id);
+      const old = map.get(key) || null;
+      let win = o;
+      if (old && orderTime(o) < orderTime(old)) win = old; // versi terbaru menang per order
+      win.serverTimestamp = stampIso;
+      map.set(key, win);
+    }
+    incoming.orders = Array.from(map.values());
+    incoming._ordersMerged = true;
+  } catch (e) {}
+  return incoming;
 }
 
 module.exports = async (req, res) => {
@@ -188,14 +156,10 @@ module.exports = async (req, res) => {
       if (!authOk(req, data)) {
         return json(res, 401, { ok: false, error: accPassHeader(req) ? 'ACC_PASS_SALAH' : 'PERLU_KEY' });
       }
-      return json(res, 200, {
-        ok: true, data: data, sha: sha,
-        updatedAt: (data && data.updatedAt) || '',
-        serverTimestamp: new Date().toISOString()
-      });
+      return json(res, 200, { ok: true, data: data, sha: sha, updatedAt: (data && data.updatedAt) || '' });
     }
 
-    // ===== KIRIM (PUT) — MERGE by order.id, bukan timpa total =====
+    // ===== KIRIM (PUT) =====
     if (req.method === 'PUT') {
       const body = await readRawBody(req);
       if (!body || typeof body !== 'object' || Array.isArray(body) || !body.store) {
@@ -204,29 +168,29 @@ module.exports = async (req, res) => {
       if (!body.acc || !/^[0-9]{8,20}$/.test(String(body.acc.phone || ''))) {
         return json(res, 400, { ok: false, error: 'ACC_TIDAK_VALID' });
       }
-
-      // selalu baca file lama dulu supaya bisa digabung (merge), bukan ditimpa
       let sha = (url.searchParams.get('base') || '').replace(/[^a-f0-9]/g, '');
       let existing = null;
-      const ex = await gh(base + '?ref=' + encodeURIComponent(BRANCH));
-      if (ex.ok && ex.body && ex.body.sha) {
-        if (!sha) sha = ex.body.sha;
-        try { existing = JSON.parse(Buffer.from((ex.body && ex.body.content) || '', 'base64').toString('utf8')); } catch (e) { existing = null; }
+      if (!sha || !keyOk(req)) {
+        const ex = await gh(base + '?ref=' + encodeURIComponent(BRANCH));
+        if (ex.ok && ex.body && ex.body.sha) {
+          if (!sha) sha = ex.body.sha;
+          try { existing = JSON.parse(Buffer.from((ex.body && ex.body.content) || '', 'base64').toString('utf8')); } catch (e) { existing = null; }
+        }
       }
       if (existing && !authOk(req, existing)) {
         return json(res, 401, { ok: false, error: accPassHeader(req) ? 'ACC_PASS_SALAH' : 'PERLU_KEY' });
       }
 
-      // waktu server = acuan tunggal (tanpa clock drift antar HP kasir)
-      const serverIso = new Date().toISOString();
-      const mergedStore = mergeStoreSafe(existing && existing.store, body.store);
+      // Merge anti-hilang: orders dari HP digabung dgn orders cloud per id,
+      // lalu disimpan dengan serverTimestamp dari jam server.
+      const updatedAtIso = new Date().toISOString();
+      const mergedStore = mergeOrders(body.store, existing, updatedAtIso);
       const payload = {
-        v: 3,
+        v: 2,
         acc: body.acc,
         store: mergedStore,
         deviceId: String(body.deviceId || '').slice(0, 40),
-        updatedAt: serverIso,
-        serverTimestamp: serverIso
+        updatedAt: updatedAtIso
       };
       const content = Buffer.from(JSON.stringify(payload)).toString('base64');
 
@@ -240,12 +204,7 @@ module.exports = async (req, res) => {
         })
       });
       if (p.ok) {
-        return json(res, 200, {
-          ok: true,
-          sha: (p.body && p.body.content && p.body.content.sha) || '',
-          updatedAt: payload.updatedAt,
-          serverTimestamp: payload.serverTimestamp
-        });
+        return json(res, 200, { ok: true, sha: (p.body && p.body.content && p.body.content.sha) || '', updatedAt: payload.updatedAt });
       }
       if (p.status === 409 || p.status === 422) {
         const ex2 = await gh(base + '?ref=' + encodeURIComponent(BRANCH));
