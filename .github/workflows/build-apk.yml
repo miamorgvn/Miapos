@@ -1,14 +1,17 @@
 # Build APK otomatis (GitHub Actions):
 #   - Jalankan manual: tab Actions -> "Build APK" -> Run workflow.
-#   - Atau push tag versi (contoh: v2.42) -> APK otomatis masuk tab Releases.
+#   - Atau push tag versi (contoh: v2.43) -> APK otomatis masuk tab Releases.
 # Printer: cordova-plugin-bluetooth-serial (Bluetooth Classic SPP) - 2 slot
 # Kasir & Dapur. Izin lengkap dari manifest-extra.xml (Android 7 s/d 15+).
 # v2.42: FITUR NOTIFIKASI UPDATE DIHAPUS TOTAL (penyebab force close saat app
 #        dibuka: register() plugin push crash bila Firebase belum
 #        ter-inisialisasi di APK). Tetap dipertahankan:
-#        - @capacitor/status-bar (warna status bar ikut tema)
 #        - suara mesin kasir miapos_kasir.mp3 (hanya saat nota kasir tercetak)
 #        - header DAPUR / DAPUR-TAMBAHAN, badge koneksi 2 printer
+# v2.43: @capacitor/status-bar DIHAPUS (blend warna bilah notifikasi ikut tema
+#        tidak dipakai lagi - status bar pakai warna default Android).
+#        CETAK INSTAN saat bayar (struk kasir + tiket dapur langsung dicetak),
+#        fallback tiket dapur ke printer kasir bila slot Dapur kosong.
 # Logo & splash app: PERMANEN dari folder android-res/ repo (navy #0D1C3E,
 #        lingkaran hijau huruf M). DILARANG menjalankan generator ikon cap atau
 #        mengubah / meng-generate ulang gambar logo ini.
@@ -64,13 +67,12 @@ jobs:
           cp -r lib www/lib
           npm i --no-audit --no-fund @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 \
             || npm i --no-audit --no-fund @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6
-          # Plugin status bar (warna status bar ikut tema). TANPA plugin notifikasi
-          # (local notifications & push notifications DIHAPUS sejak v2.42 - biang
-          # force close: register() plugin push crash bila Firebase belum siap).
-          npm i --no-audit --no-fund @capacitor/status-bar@^6 \
-            || npm i --no-audit --no-fund @capacitor/status-bar@^6
+          # TANPA plugin notifikasi (local notifications & push notifications DIHAPUS
+          # sejak v2.42 - biang force close: register() plugin push crash bila
+          # Firebase belum siap) dan TANPA plugin status-bar (DIHAPUS sejak v2.43 -
+          # blend warna bilah notifikasi tidak dipakai lagi).
           # cap init menimpa capacitor.config.json -> simpan dulu, timpa balik
-          # dengan versi repo (overlaysWebView=false, dll.)
+          # dengan versi repo.
           cp capacitor.config.json /tmp/capacitor.config.miapos.json
           npx cap init "Miapos" "com.morgvn.miapos" --web-dir www
           cp /tmp/capacitor.config.miapos.json capacitor.config.json

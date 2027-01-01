@@ -440,43 +440,18 @@ const MD_THEMES = {
   charcoal: { key:'charcoal', name:'Charcoal Dark',   desc:'Minimalis & ideal',              main:'#D1FF1A', cta:'#D1FF1A', bg:'#121212', surface:'#1B1B1B', text:'#F4F4F4', bar:'#121212', dark:true },
 };
 const MD_THEME_KEYS = ['emerald','royal','pink','charcoal'];
-// ===== NATIVE BRIDGE (APK via Capacitor): tombol back & status bar ngikut tema =====
+// ===== NATIVE BRIDGE (APK via Capacitor): tombol back Android =====
+// v2.43: blend warna bilah notifikasi (status bar) ikut tema DIHAPUS — status bar
+// pakai warna default Android saja. Tema warna aplikasi tetap ada semua.
 (function () {
   try {
     var P = window.Capacitor && window.Capacitor.Plugins;
     if (!P || !P.App) return;                                   // di browser/PWA: skip
-    var CapApp = P.App, CapSB = P.StatusBar || null;
+    var CapApp = P.App;
     CapApp.addListener('backButton', function (d) {
       if (d && d.canGoBack) { try { window.history.back(); } catch (e) {} return; }
       try { CapApp.exitApp(); } catch (e) {}
     });
-    if (!CapSB) return;
-    function miaThemeKey() {
-      var el = document.documentElement;
-      if (el.classList.contains('theme-royal')) return 'royal';
-      if (el.classList.contains('theme-pink')) return 'pink';
-      if (el.classList.contains('theme-charcoal')) return 'charcoal';
-      return 'emerald';
-    }
-    function miaSyncBar() {
-      try {
-        var th = MD_THEMES[miaThemeKey()] || MD_THEMES.emerald;
-        // Warna bilah notifikasi (status bar) Android mengikuti tema (v2.42):
-        // Charcoal Dark -> #0F172A (style DARK); tema terang (Emerald & Slate,
-        // Royal & Orange, Pink & Putih) -> #F8FAFC (style LIGHT).
-        var barColor = th.dark ? '#0F172A' : '#F8FAFC';
-        CapSB.setBackgroundColor({ color: barColor });
-        CapSB.setStyle({ style: th.dark ? 'DARK' : 'LIGHT' });
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', barColor);
-      } catch (e) {}
-    }
-    miaSyncBar();
-    document.addEventListener('DOMContentLoaded', miaSyncBar);
-    try {
-      new MutationObserver(function () { miaSyncBar(); })
-        .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    } catch (e) {}
   } catch (e) {}
 })();
 // ===== CETAK BLUETOOTH: SPP NATIVE (2 SLOT PRINTER) =====
@@ -776,6 +751,11 @@ var I18N_EN = {
     'Tersambung':'Connected', 'Sambungkan':'Connect',
     'Suara Mesin Kasir (Ka-Ching!)':'Cash Register Sound (Ka-Ching!)',
     'Berbunyi otomatis HANYA saat nota kasir selesai dicetak — tanpa suara untuk tiket dapur & notifikasi update.':'Plays automatically ONLY when the cashier receipt finishes printing — no sound for kitchen tickets & update notifications.',
+    ' terbayar. Mencetak nota kasir & tiket dapur…':' paid. Printing cashier receipt & kitchen ticket…',
+    ' terbayar. Mencetak nota (kasir + tiket dapur)…':' paid. Printing receipt (cashier + kitchen ticket)…',
+    ') terbayar':') paid',
+    'Printer ini sudah dipakai slot Dapur — pilih printer lain untuk slot Kasir, atau aktifkan Mode 1 Printer.':'This printer is already used by the Kitchen slot — pick another printer for the Cashier slot, or turn on Single Printer Mode.',
+    'Printer ini sudah dipakai slot Kasir — pilih printer lain untuk slot Dapur, atau aktifkan Mode 1 Printer.':'This printer is already used by the Cashier slot — pick another printer for the Kitchen slot, or turn on Single Printer Mode.',
     'Tes Suara Cetak Kasir':'Test Kasir Print Sound',
     'Update Miapos Tersedia':'Miapos Update Available',
     'Ada update aplikasi baru. Tap to update':'New app update available. Tap to update',
@@ -962,7 +942,7 @@ const STORAGE_KEY = 'miapos-store-v4';
 const LEGACY_STORAGE_KEY = 'miapos-store-v3';
 
 // ===== PEMBARUAN OTOMATIS + SERVER SINKRON (APK) =====
-var MIAPOS_VERSION = '2.42';
+var MIAPOS_VERSION = '2.43';
 var MIA_RELEASE_REPO = 'miamorgvn/Miapos';
 var MIA_SERVER_URL = '';
 (function () {
@@ -2222,7 +2202,7 @@ function PrintStatusModal() {
   if (!st) return null;
   var close = function() { setSt(null); };
   var body = st.ok
-    ? t('Nota') + ' (' + (st.label || '') + ') ' + t(' berhasil dikirim ke printer') + (st.printer ? ' \u201C' + st.printer + '\u201D' : '') + '.'
+    ? t('Nota') + ' (' + (st.label || '') + ') ' + t(' berhasil dikirim ke printer') + (st.printer ? ' \u201C' + st.printer + '\u201D' : '') + '.' + (st.note ? ' ' + st.note : '')
     : t('Nota') + ' (' + (st.label || '') + ') ' + t(' gagal dicetak') + (st.error ? ': ' + st.error : '.');
   return React.createElement(Modal, { open: true, onClose: close, className: 'sm:max-w-sm' },
     React.createElement('div', { className: 'p-5 text-center' },
@@ -2434,7 +2414,7 @@ function Sidebar({ active, onChange }) {
         ),
         React.createElement('div', null,
           React.createElement('span', { className:'text-sm font-bold text-white' }, 'Miapos'),
-          React.createElement('p', { className:'text-[10px] text-slate-400' }, 'F&B Suite v2.42')
+          React.createElement('p', { className:'text-[10px] text-slate-400' }, 'F&B Suite v2.43')
         )
       ),
       NAV.map(item => React.createElement(React.Fragment, { key: item.key },
@@ -3087,7 +3067,31 @@ function POSView({ onBack }) {
       extraCharges: extrasNow,
     });
     setCustomerName(''); setNotes(''); setTempat(''); setCartExtras([]);
-    show(t('Pesanan #') + order.number + t(' (Antrian: ') + order.queueNumber + t(') terkirim ke dapur'));
+    // v2.43: BAYAR = CETAK INSTAN (keluhan kasir: habis update, cetak tidak instan
+    // dan tiket dapur tidak keluar). Sekarang sekali bayar, langsung dicetak:
+    // - Mode 1 Printer : SATU kertas gabungan (struk kasir + tiket dapur) ke printer kasir.
+    // - 2 slot printer : struk kasir ke printer kasir, tiket dapur ke printer dapur
+    //   (slot Dapur kosong -> tiket dapur ikut printer kasir, ada catatan di pop-up).
+    var libPay = window.miaposPrinter;
+    var receiptPay = {
+      id:order.id, number:order.number, total:order.total, paid:order.paid, change:order.change, method,
+      items: order.items.map(it => ({ name: it.productName, variantName: it.variantName, qty: it.quantity, price: it.price, notes: it.notes || '' })),
+      customerName, notes, tempat, orderType: order.type, queueNumber: order.queueNumber, createdAt: order.createdAt,
+      serviceCharge: order.serviceCharge, discount: order.discount, cashierName: order.cashierName,
+      extraCharges: extrasNow,
+    };
+    if (libPay && libPay.available()) {
+      if (libPay.isSingleMode()) {
+        show(t('Pesanan #') + order.number + t(' terbayar. Mencetak nota (kasir + tiket dapur)…'));
+        setTimeout(() => printReceipt(receiptPay, 'kasir'), 100);
+      } else {
+        show(t('Pesanan #') + order.number + t(' terbayar. Mencetak nota kasir & tiket dapur…'));
+        setTimeout(() => printReceipt(receiptPay, 'kasir'), 100);
+        setTimeout(() => printReceipt(receiptPay, 'dapur'), 150);
+      }
+    } else {
+      show(t('Pesanan #') + order.number + t(' (Antrian: ') + order.queueNumber + t(') terbayar'));
+    }
   }
 
   function handleSaveOrder(discount) {
@@ -7187,7 +7191,7 @@ function SettingsView({ onBack }) {
         )
       ),
       React.createElement('div', { className:'rounded-2xl bg-white border p-4 text-center text-xs text-slate-500 shadow-sm' },
-        React.createElement('p', { className:'font-semibold text-slate-900' }, 'Miapos F&B Suite v2.42 · Python + C++ Engine'),
+        React.createElement('p', { className:'font-semibold text-slate-900' }, 'Miapos F&B Suite v2.43 · Python + C++ Engine'),
         React.createElement('p', { className:'mt-1' }, t('Sistem manajemen restoran terintegrasi (POS, KDS, Inventory, Reports, Multi-Outlet)')),
         React.createElement('p', { className:'mt-2' }, t('Data awal bersih: 0 transaksi · menu siap Anda isi sendiri'))
       ),
@@ -7494,6 +7498,16 @@ function PrinterManager() {
 
   function pick(tt, d) {
     if (!window.miaposPrinter) return;
+    // v2.43: SATU printer tidak boleh dipakai dua slot — ini biang tiket dapur
+    // keluar dari printer kasir (keluhan kasir). Punya satu printer saja?
+    // Pakai Mode 1 Printer (struk + tiket dapur jadi satu kertas).
+    var otherSlot = tt === 'kasir' ? saved.dapur : saved.kasir;
+    if (otherSlot && otherSlot.mac && otherSlot.mac === d.address) {
+      show(tt === 'kasir'
+        ? t('Printer ini sudah dipakai slot Dapur — pilih printer lain untuk slot Kasir, atau aktifkan Mode 1 Printer.')
+        : t('Printer ini sudah dipakai slot Kasir — pilih printer lain untuk slot Dapur, atau aktifkan Mode 1 Printer.'), 'error');
+      return;
+    }
     setBusy('pick-' + tt);
     window.miaposPrinter.savePrinter(d.address, d.name, tt);
     setSaved(window.miaposPrinter.getSavedAll());
@@ -8196,14 +8210,6 @@ function App() {
     el.classList.toggle('theme-charcoal', themeKey === 'charcoal');
     try { el.style.colorScheme = (MD_THEMES[themeKey] && MD_THEMES[themeKey].dark) ? 'dark' : 'light'; } catch (e) {}
   }, [themeKey]);
-  React.useEffect(function() {
-    var meta = document.querySelector('meta[name="theme-color"]');
-    if (!meta) return;
-    var t = MD_THEMES[themeKey] || MD_THEMES.emerald;
-    // <meta theme-color> ikut warna bilah notifikasi: Charcoal Dark -> #0F172A,
-    // tema terang (Emerald & Slate / Royal & Orange / Pink & Putih) -> #F8FAFC.
-    meta.setAttribute('content', loading ? '#020617' : (t.dark ? '#0F172A' : '#F8FAFC'));
-  }, [loading, themeKey]);
   var toastApi = React.useMemo(function() { return { show: function(msg, type) { setToast({ msg: msg, type: type || 'success', id: Date.now() }); } }; }, []);
   toastRef.current = toastApi;
   if (loading || !mounted) return React.createElement(SplashScreen, { fadeOut: fadeOut });

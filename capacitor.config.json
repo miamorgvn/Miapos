@@ -1,12 +1,5 @@
 {
   "appId": "com.morgvn.miapos",
   "appName": "Miapos",
-  "webDir": "www",
-  "plugins": {
-    "StatusBar": {
-      "overlaysWebView": false,
-      "backgroundColor": "#F8FAFC",
-      "style": "LIGHT"
-    }
-  }
+  "webDir": "www"
 }
